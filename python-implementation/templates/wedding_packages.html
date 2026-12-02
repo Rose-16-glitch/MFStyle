@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Wedding Packages - Fhiel'Style{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button onclick="window.location.href='{{ url_for('dashboard') }}'" class="btn-secondary" style="padding: 0.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </button>
+            <div>
+                <h2 class="page-title" style="margin-bottom: 0;">Wedding Packages</h2>
+                <p class="page-subtitle" style="margin-bottom: 0;">Create and manage wedding package agreements</p>
+            </div>
+        </div>
+        <button class="btn-primary" onclick="document.getElementById('addPackageModal').style.display='flex'">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            New Wedding Agreement
+        </button>
+    </div>
+
+    <!-- Wedding Packages List -->
+    <div class="grid">
+        {% for package in packages %}
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem;">
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <svg class="icon" style="color: #ec4899;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        <h3 style="font-size: 1.25rem; font-weight: 600;">{{ package.brideName }} & {{ package.groomName }}</h3>
+                    </div>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 1rem;">Wedding Date: {{ package.weddingDate }}</p>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <p style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">{{ package.packageType }}</p>
+                        <ul style="list-style: disc; margin-left: 1.5rem; color: #6b7280; font-size: 0.875rem;">
+                            {% for item in package.items %}
+                            <li>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+                        <div>
+                            <p style="font-size: 0.75rem; color: #6b7280;">Total Price</p>
+                            <p style="font-size: 1.125rem; font-weight: 600; color: #ec4899;">{{ package.totalPrice }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.75rem; color: #6b7280;">Deposit Paid</p>
+                            <p style="font-size: 1.125rem; font-weight: 600; color: #16a34a;">{{ package.deposit }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.75rem; color: #6b7280;">Balance Due</p>
+                            <p style="font-size: 1.125rem; font-weight: 600; color: #ea580c;">
+                                ${{ (package.totalPrice.replace('$', '').replace(',', '')|float - package.deposit.replace('$', '').replace(',', '')|float)|int }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;">
+                    <span class="badge badge-{{ package.status|lower }}">{{ package.status }}</span>
+                    <button class="btn-secondary" onclick="printAgreement({{ package.id }})">
+                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        Print Agreement
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add Wedding Package Modal -->
+<div class="modal-overlay" id="addPackageModal" style="display: none;">
+    <div class="modal" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Create Wedding Package Agreement</h3>
+            <button class="close-button" onclick="document.getElementById('addPackageModal').style.display='none'" style="position: absolute; right: 1.5rem; top: 1.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <form method="POST" action="{{ url_for('add_wedding_package') }}">
+            <div class="modal-content" style="max-height: 60vh; overflow-y: auto;">
+                <h4 style="font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb;">Couple Information</h4>
+                
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label for="brideName" class="form-label">Bride's Name</label>
+                        <input type="text" id="brideName" name="brideName" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="groomName" class="form-label">Groom's Name</label>
+                        <input type="text" id="groomName" name="groomName" class="form-input" required>
+                    </div>
+                </div>
+                
+                <h4 style="font-weight: 600; margin-bottom: 1rem; margin-top: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb;">Wedding Details</h4>
+                
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label for="weddingDate" class="form-label">Wedding Date</label>
+                        <input type="date" id="weddingDate" name="weddingDate" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="packageType" class="form-label">Package Type</label>
+                        <input type="text" id="packageType" name="packageType" class="form-input" placeholder="e.g., Premium Wedding Package" required>
+                    </div>
+                </div>
+                
+                <h4 style="font-weight: 600; margin-bottom: 1rem; margin-top: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb;">Package Items</h4>
+                
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label for="weddingGown" class="form-label">Wedding Gown Style</label>
+                        <input type="text" id="weddingGown" name="weddingGown" class="form-input" placeholder="e.g., A-Line">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bridesmaidsCount" class="form-label">Number of Bridesmaids</label>
+                        <input type="number" id="bridesmaidsCount" name="bridesmaidsCount" class="form-input" min="0">
+                    </div>
+                </div>
+                
+                <h4 style="font-weight: 600; margin-bottom: 1rem; margin-top: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb;">Pricing</h4>
+                
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label for="totalPrice" class="form-label">Total Price</label>
+                        <input type="text" id="totalPrice" name="totalPrice" class="form-input" placeholder="$0" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="deposit" class="form-label">Deposit</label>
+                        <input type="text" id="deposit" name="deposit" class="form-input" placeholder="$0" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('addPackageModal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn-primary">Create Agreement</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function printAgreement(packageId) {
+    // This would open a print-friendly agreement page
+    window.open('/wedding-packages/print/' + packageId, '_blank');
+}
+</script>
+{% endblock %}

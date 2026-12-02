@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Fhiel'Style{% endblock %}
+
+{% block content %}
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="card" style="max-width: 400px; width: 100%; margin: 1rem;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="display: inline-block; width: 80px; height: 80px; margin-bottom: 1rem;">
+                <svg viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="25" cy="25" r="24" fill="#ec4899"/>
+                    <text x="25" y="32" text-anchor="middle" fill="white" font-size="20" font-weight="bold">F</text>
+                </svg>
+            </div>
+            <h1 style="font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem;">Fhiel'Style</h1>
+            <p style="color: #6b7280;">Boutique Management System</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" id="username" name="username" class="form-input" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" required>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                </svg>
+                Login
+            </button>
+        </form>
+
+        <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e5e7eb; text-align: center; font-size: 0.875rem; color: #6b7280;">
+            <p>Default credentials:</p>
+            <p><strong>Username:</strong> admin</p>
+            <p><strong>Password:</strong> admin</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

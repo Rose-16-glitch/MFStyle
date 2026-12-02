@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Clients - Fhiel'Style{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button onclick="window.location.href='{{ url_for('dashboard') }}'" class="btn-secondary" style="padding: 0.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </button>
+            <div>
+                <h2 class="page-title" style="margin-bottom: 0;">Clients</h2>
+                <p class="page-subtitle" style="margin-bottom: 0;">Manage your customer database</p>
+            </div>
+        </div>
+        <button class="btn-primary" onclick="document.getElementById('addClientModal').style.display='flex'">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add Client
+        </button>
+    </div>
+
+    <!-- Clients Table -->
+    <div class="card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Join Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td style="font-weight: 500;">{{ client.name }}</td>
+                    <td>{{ client.email }}</td>
+                    <td>{{ client.phone }}</td>
+                    <td>{{ client.joinDate }}</td>
+                    <td>
+                        <button class="btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Client Modal -->
+<div class="modal-overlay" id="addClientModal" style="display: none;">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New Client</h3>
+            <button class="close-button" onclick="document.getElementById('addClientModal').style.display='none'" style="position: absolute; right: 1.5rem; top: 1.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <form method="POST" action="{{ url_for('add_client') }}">
+            <div class="modal-content">
+                <div class="form-group">
+                    <label for="name" class="form-label">Full Name</label>
+                    <input type="text" id="name" name="name" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="phone" class="form-label">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-input" required>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('addClientModal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn-primary">Add Client</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Rentals - Fhiel'Style{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button onclick="window.location.href='{{ url_for('dashboard') }}'" class="btn-secondary" style="padding: 0.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </button>
+            <div>
+                <h2 class="page-title" style="margin-bottom: 0;">Rentals</h2>
+                <p class="page-subtitle" style="margin-bottom: 0;">Manage clothing rentals and track returns</p>
+            </div>
+        </div>
+        <button class="btn-primary" onclick="document.getElementById('addRentalModal').style.display='flex'">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            New Rental
+        </button>
+    </div>
+
+    <!-- Rentals List -->
+    <div class="grid">
+        {% for rental in rentals %}
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem;">
+                <div style="flex: 1;">
+                    <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">{{ rental.client }}</h3>
+                    <p style="color: #6b7280; margin-bottom: 1rem;">{{ rental.item }}</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <p style="font-size: 0.875rem; color: #6b7280;">Rental Date</p>
+                            <p style="font-weight: 500;">{{ rental.rentalDate }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.875rem; color: #6b7280;">Return Date</p>
+                            <p style="font-weight: 500;">{{ rental.returnDate }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.875rem; color: #6b7280;">Price</p>
+                            <p style="font-weight: 600; color: #ec4899;">{{ rental.price }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.875rem; color: #6b7280;">Status</p>
+                            <span class="badge badge-{{ rental.status|lower }}">{{ rental.status }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <button class="btn-secondary" onclick="printReceipt({{ rental.id }})">
+                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        Print Receipt
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add Rental Modal -->
+<div class="modal-overlay" id="addRentalModal" style="display: none;">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">New Rental</h3>
+            <button class="close-button" onclick="document.getElementById('addRentalModal').style.display='none'" style="position: absolute; right: 1.5rem; top: 1.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <form method="POST" action="{{ url_for('add_rental') }}">
+            <div class="modal-content">
+                <div class="form-group">
+                    <label for="client" class="form-label">Client Name</label>
+                    <input type="text" id="client" name="client" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="item" class="form-label">Item</label>
+                    <input type="text" id="item" name="item" class="form-input" required>
+                </div>
+                
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label for="rentalDate" class="form-label">Rental Date</label>
+                        <input type="date" id="rentalDate" name="rentalDate" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="returnDate" class="form-label">Return Date</label>
+                        <input type="date" id="returnDate" name="returnDate" class="form-input" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="price" class="form-label">Price</label>
+                    <input type="text" id="price" name="price" class="form-input" placeholder="$0" required>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('addRentalModal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn-primary">Add Rental</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function printReceipt(rentalId) {
+    // This would open a print-friendly receipt page
+    window.open('/rentals/print/' + rentalId, '_blank');
+}
+</script>
+{% endblock %}

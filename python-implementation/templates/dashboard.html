@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Fhiel'Style{% endblock %}
+
+{% block content %}
+<div>
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-subtitle">Welcome back! Here's your boutique overview</p>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-4" style="margin-bottom: 2rem;">
+        <div class="card">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="background-color: #dbeafe; padding: 0.75rem; border-radius: 0.5rem;">
+                    <svg class="icon" style="width: 24px; height: 24px; color: #1e40af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem;">Active Rentals</p>
+                    <p style="font-size: 1.5rem; font-weight: bold;">{{ stats.total_rentals }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="background-color: #fef3c7; padding: 0.75rem; border-radius: 0.5rem;">
+                    <svg class="icon" style="width: 24px; height: 24px; color: #92400e;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem;">Appointments</p>
+                    <p style="font-size: 1.5rem; font-weight: bold;">{{ stats.total_appointments }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="background-color: #dcfce7; padding: 0.75rem; border-radius: 0.5rem;">
+                    <svg class="icon" style="width: 24px; height: 24px; color: #166534;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem;">Total Clients</p>
+                    <p style="font-size: 1.5rem; font-weight: bold;">{{ stats.total_clients }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="background-color: #fee2e2; padding: 0.75rem; border-radius: 0.5rem;">
+                    <svg class="icon" style="width: 24px; height: 24px; color: #991b1b;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem;">Pending Tasks</p>
+                    <p style="font-size: 1.5rem; font-weight: bold;">{{ stats.pending_todos }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+        <h3 class="card-title" style="margin-bottom: 1rem;">Quick Actions</h3>
+        <div class="grid grid-4">
+            <a href="{{ url_for('appointments_page') }}" class="btn-primary" style="text-align: center; text-decoration: none;">
+                New Appointment
+            </a>
+            <a href="{{ url_for('rentals_page') }}" class="btn-primary" style="text-align: center; text-decoration: none;">
+                New Rental
+            </a>
+            <a href="{{ url_for('wedding_packages_page') }}" class="btn-primary" style="text-align: center; text-decoration: none;">
+                New Wedding Package
+            </a>
+            <a href="{{ url_for('clients_page') }}" class="btn-primary" style="text-align: center; text-decoration: none;">
+                Add Client
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

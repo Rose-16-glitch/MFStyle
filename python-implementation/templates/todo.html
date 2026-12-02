@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}To-Do Lists - Fhiel'Style{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button onclick="window.location.href='{{ url_for('dashboard') }}'" class="btn-secondary" style="padding: 0.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </button>
+            <div>
+                <h2 class="page-title" style="margin-bottom: 0;">To-Do Lists</h2>
+                <p class="page-subtitle" style="margin-bottom: 0;">Organize your daily tasks</p>
+            </div>
+        </div>
+        <button class="btn-primary" onclick="document.getElementById('addTodoModal').style.display='flex'">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add Task
+        </button>
+    </div>
+
+    <!-- To-Do List -->
+    <div class="grid">
+        {% for todo in todos %}
+        <div class="card">
+            <div style="display: flex; align-items: start; gap: 1rem;">
+                <input type="checkbox" 
+                       {% if todo.completed %}checked{% endif %}
+                       onchange="window.location.href='{{ url_for('toggle_todo', todo_id=todo.id) }}'"
+                       style="width: 20px; height: 20px; margin-top: 0.25rem; cursor: pointer;">
+                
+                <div style="flex: 1;">
+                    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; {% if todo.completed %}text-decoration: line-through; color: #9ca3af;{% endif %}">
+                        {{ todo.task }}
+                    </h3>
+                    
+                    <div style="display: flex; gap: 1rem; margin-top: 0.75rem;">
+                        <div>
+                            <p style="font-size: 0.75rem; color: #6b7280;">Priority</p>
+                            <span class="badge" style="background-color: {% if todo.priority == 'High' %}#fee2e2{% elif todo.priority == 'Medium' %}#fef3c7{% else %}#dbeafe{% endif %}; 
+                                                        color: {% if todo.priority == 'High' %}#991b1b{% elif todo.priority == 'Medium' %}#92400e{% else %}#1e40af{% endif %};">
+                                {{ todo.priority }}
+                            </span>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.75rem; color: #6b7280;">Due Date</p>
+                            <p style="font-weight: 500;">{{ todo.dueDate }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add To-Do Modal -->
+<div class="modal-overlay" id="addTodoModal" style="display: none;">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New Task</h3>
+            <button class="close-button" onclick="document.getElementById('addTodoModal').style.display='none'" style="position: absolute; right: 1.5rem; top: 1.5rem;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <form method="POST" action="{{ url_for('add_todo') }}">
+            <div class="modal-content">
+                <div class="form-group">
+                    <label for="task" class="form-label">Task Description</label>
+                    <input type="text" id="task" name="task" class="form-input" required>
+                </div>
+                
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label for="priority" class="form-label">Priority</label>
+                        <select id="priority" name="priority" class="form-select" required>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dueDate" class="form-label">Due Date</label>
+                        <input type="date" id="dueDate" name="dueDate" class="form-input" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('addTodoModal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn-primary">Add Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
