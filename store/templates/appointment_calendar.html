@@ -1,0 +1,134 @@
+<style>
+    .appointment-calendar{margin:20px 0 16px;border:1px solid #eee8ed;border-radius:12px;padding:16px;background:#fff}
+    .calendar-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .calendar-heading button{border:1px solid #ddd4dc;border-radius:7px;background:white;padding:7px 11px;cursor:pointer}
+    .calendar-week,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(32px,1fr));gap:6px;text-align:center}
+    .calendar-week{color:#706b73;font-size:12px;font-weight:700;margin-bottom:6px}
+    .calendar-week span{padding:5px 0}
+    .calendar-day{min-height:39px;border:1px solid #e6e0e5;border-radius:7px;background:white;color:#25212a;cursor:pointer;font:inherit}
+    .calendar-day:hover:not(:disabled){border-color:#2778d4}
+    .calendar-day.available{background:#198754;border-color:#198754;color:white}
+    .calendar-day.unavailable{background:#d9534f;border-color:#d9534f;color:white;cursor:not-allowed}
+    .calendar-day.past{background:#f1eff1;color:#aaa;cursor:not-allowed}
+    .calendar-day.selected{background:#2778d4;border-color:#2778d4;color:white}
+    .calendar-legend{display:flex;gap:18px;flex-wrap:wrap;color:#706b73;font-size:13px;margin-top:12px}
+    .legend-dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+    .times-title{font-weight:700;margin:17px 0 9px}
+    .available-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+    .time-slot{padding:9px 6px;border:1px solid #d9e2ee;border-radius:7px;background:#f5f9ff;color:#245f9d;cursor:pointer;font:inherit}
+    .time-slot.selected{background:#2778d4;border-color:#2778d4;color:white}
+    .time-slot.unavailable{background:#d9534f;border-color:#d9534f;color:white;cursor:not-allowed;opacity:1}
+    .calendar-help{font-size:13px;color:#706b73;margin:10px 0 0}
+</style>
+<div class="appointment-calendar" data-appointment-calendar>
+    <input type="hidden" name="date" data-selected-date>
+    <input type="hidden" name="time" data-selected-time>
+    <div class="calendar-heading"><button type="button" data-prev-month aria-label="Previous month">Previous</button><strong data-month-label></strong><button type="button" data-next-month aria-label="Next month">Next</button></div>
+    <div class="calendar-week"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+    <div class="calendar-days" data-calendar-days aria-label="Choose an appointment date"></div>
+    <div class="calendar-legend"><span><i class="legend-dot" style="background:#198754"></i>Available</span><span><i class="legend-dot" style="background:#d9534f"></i>Unavailable / fully booked</span><span><i class="legend-dot" style="background:#f1eff1"></i>Past date</span><span><i class="legend-dot" style="background:#2778d4"></i>Selected</span></div>
+    <p class="calendar-help" data-calendar-help>Choose a date to see the owner's available times.</p>
+    <div class="times-title" data-times-title hidden></div>
+    <div class="available-times" data-available-times></div>
+</div>
+<script>
+(() => {
+    const root = document.currentScript.previousElementSibling;
+    const form = root.closest('form');
+    const daysElement = root.querySelector('[data-calendar-days]');
+    const monthLabel = root.querySelector('[data-month-label]');
+    const dateField = root.querySelector('[data-selected-date]');
+    const timeField = root.querySelector('[data-selected-time]');
+    const timesElement = root.querySelector('[data-available-times]');
+    const timesTitle = root.querySelector('[data-times-title]');
+    const help = root.querySelector('[data-calendar-help]');
+    const submit = form.querySelector('[id="appointmentSubmit"]');
+    const service = form.querySelector('[name="service"]');
+    const availabilityUrl = "{% url 'appointment_availability' %}";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let shownMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    let selectedDate = '';
+    let selectedTime = '';
+
+    const isoDate = (year, month, day) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const monthKey = () => `${shownMonth.getFullYear()}-${String(shownMonth.getMonth() + 1).padStart(2, '0')}`;
+    const updateSubmit = () => { submit.disabled = !(dateField.value && timeField.value && (!service || service.value)); };
+
+    async function fetchAvailability(params) {
+        const query = new URLSearchParams(params);
+        const response = await fetch(`${availabilityUrl}?${query}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+        if (!response.ok) throw new Error('Could not load appointment availability.');
+        return response.json();
+    }
+
+    function drawCalendar(states) {
+        daysElement.replaceChildren();
+        monthLabel.textContent = shownMonth.toLocaleDateString(undefined, {month: 'long', year: 'numeric'});
+        const offset = new Date(shownMonth.getFullYear(), shownMonth.getMonth(), 1).getDay();
+        for (let i = 0; i < offset; i++) daysElement.append(document.createElement('span'));
+        const count = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 0).getDate();
+        for (let day = 1; day <= count; day++) {
+            const key = isoDate(shownMonth.getFullYear(), shownMonth.getMonth(), day);
+            const state = states[key] || 'unavailable';
+            const button = document.createElement('button');
+            button.type = 'button'; button.textContent = day; button.className = 'calendar-day';
+            if (state === 'past') { button.classList.add('past'); button.disabled = true; button.title = 'This day has passed'; }
+            else if (state === 'unavailable') { button.classList.add('unavailable'); button.disabled = true; button.title = 'No appointment times are available'; }
+            else if (state === 'available') { button.classList.add('available'); button.title = 'Appointment times are available'; }
+            if (key === selectedDate) button.classList.add('selected');
+            if (state === 'available') button.addEventListener('click', () => chooseDate(key));
+            daysElement.append(button);
+        }
+        const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        root.querySelector('[data-prev-month]').disabled = shownMonth <= currentMonth;
+    }
+
+    async function loadMonth() {
+        try { const data = await fetchAvailability({month: monthKey()}); drawCalendar(data.days); }
+        catch (error) { help.textContent = error.message; }
+    }
+
+    async function chooseDate(value) {
+        selectedDate = value; selectedTime = ''; dateField.value = value; timeField.value = '';
+        timesElement.replaceChildren(); timesTitle.hidden = false;
+        const parsed = new Date(`${value}T00:00:00`);
+        timesTitle.textContent = `Available times for ${parsed.toLocaleDateString(undefined, {month: 'long', day: 'numeric', year: 'numeric'})}`;
+        help.textContent = 'Loading available times...'; updateSubmit();
+        await loadMonth();
+        try {
+            const data = await fetchAvailability({date: value});
+            if (!data.times.length) { help.textContent = 'The owner has no scheduled appointment hours for this date.'; return; }
+            help.textContent = data.times.some(slot => slot.available)
+                ? 'Red times are unavailable. Select one of the open times.'
+                : 'All scheduled times are unavailable. Choose another date.';
+            data.times.forEach(slot => {
+                const value = slot.value;
+                const [hour, minute] = value.split(':').map(Number);
+                const label = new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+                const button = document.createElement('button');
+                button.type = 'button'; button.className = slot.available ? 'time-slot' : 'time-slot unavailable';
+                button.textContent = slot.available ? label : `${label} - Unavailable`;
+                button.disabled = !slot.available;
+                if (slot.available) button.addEventListener('click', () => {
+                    selectedTime = value; timeField.value = value;
+                    timesElement.querySelectorAll('.time-slot').forEach(slot => slot.classList.remove('selected'));
+                    button.classList.add('selected'); updateSubmit();
+                });
+                timesElement.append(button);
+            });
+        } catch (error) { help.textContent = error.message; }
+    }
+
+    function changeMonth(offset) {
+        shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + offset, 1);
+        selectedDate = ''; selectedTime = ''; dateField.value = ''; timeField.value = '';
+        timesElement.replaceChildren(); timesTitle.hidden = true; help.textContent = 'Choose a date to see the owner\'s available times.';
+        updateSubmit(); loadMonth();
+    }
+    root.querySelector('[data-prev-month]').addEventListener('click', () => changeMonth(-1));
+    root.querySelector('[data-next-month]').addEventListener('click', () => changeMonth(1));
+    if (service) service.addEventListener('change', updateSubmit);
+    loadMonth();
+})();
+</script>

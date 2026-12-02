@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+    <h1 style="color: #000; margin: 0;">Client Management</h1>
+    <!-- Button opens the new client form. -->
+    <button onclick="openClientModal()" style="background: #FF2A85; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+        + Add New Client
+    </button>
+</div>
+
+{% if pending_account_cancellations %}<section style="background:#fff7e8;border:1px solid #f0d29b;border-radius:12px;padding:18px;margin-bottom:20px"><h2 style="margin:0 0 12px">Pending account cancellation requests</h2>{% for client in pending_account_cancellations %}<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #edd9b4"><div><strong>{{ client.name }}</strong><div style="color:#666">{{ client.email }} · Requested {{ client.cancellation_requested_at|date:"M j, Y g:i A" }}</div></div><div style="display:flex;gap:8px"><form method="post" action="{% url 'account_cancellation_decision' client.id %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><button type="submit" style="padding:8px 12px;border:0;border-radius:7px;background:#16834a;color:#fff;cursor:pointer">Approve</button></form><form method="post" action="{% url 'account_cancellation_decision' client.id %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button type="submit" style="padding:8px 12px;border:1px solid #aaa;border-radius:7px;background:#fff;cursor:pointer">Decline</button></form></div></div>{% endfor %}</section>{% endif %}
+{% if pending_order_cancellations %}<section style="background:#fff7e8;border:1px solid #f0d29b;border-radius:12px;padding:18px;margin-bottom:20px"><h2 style="margin:0 0 12px">Pending order cancellation requests</h2>{% for order in pending_order_cancellations %}<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #edd9b4"><div><strong>{{ order.client.name }} · Order #{{ order.id }}</strong><div style="color:#666">Requested {{ order.created_at|date:"M j, Y g:i A" }}</div></div><div style="display:flex;gap:8px"><form method="post" action="{% url 'order_cancellation_decision' order.id %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><button type="submit" style="padding:8px 12px;border:0;border-radius:7px;background:#16834a;color:#fff;cursor:pointer">Approve</button></form><form method="post" action="{% url 'order_cancellation_decision' order.id %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button type="submit" style="padding:8px 12px;border:1px solid #aaa;border-radius:7px;background:#fff;cursor:pointer">Decline</button></form></div></div>{% endfor %}</section>{% endif %}
+
+<!-- Client Search & Table Card -->
+<div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+    <form method="get" action="{% url 'clients' %}" style="display:flex;gap:8px;max-width:520px;margin-bottom:18px;">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search clients by name" aria-label="Search clients by name" style="flex:1;min-width:0;padding:10px 12px;border:1px solid #ccc;border-radius:8px;">
+        <button type="submit" style="padding:10px 16px;border:0;background:#FF2A85;color:white;border-radius:8px;cursor:pointer;">Search</button>
+        {% if query %}<a href="{% url 'clients' %}" style="padding:10px 12px;color:#555;border:1px solid #ddd;border-radius:8px;text-decoration:none;">Clear</a>{% endif %}
+    </form>
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid #f0f0f0; color: #666; font-size: 14px;">
+                <th style="padding: 12px;">CLIENT NAME</th>
+                <th style="padding: 12px;">EMAIL</th>
+                <th style="padding: 12px;">PHONE</th>
+                <th style="padding: 12px; text-align: center;">ACTIONS</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if clients %}
+                {% for client in clients %}
+                <tr style="border-bottom: 1px solid #f9f9f9;">
+                    <td style="padding: 14px; font-weight: 500; color: #000;">
+                        {% if client.name %}{{ client.name }}{% else %}{{ client.first_name }} {{ client.last_name }}{% endif %}
+                    </td>
+                    <td style="padding: 14px; color: #555;">{{ client.email|default:"N/A" }}</td>
+                    <td style="padding: 14px; color: #555;">{{ client.phone|default:"N/A" }}</td>
+                    <td style="padding: 14px; text-align: center;">
+                        <a href="{% url 'client_history' client.id %}" style="display:inline-block;background:none;border:1px solid #ddd;padding:6px 12px;border-radius:6px;color:#333;text-decoration:none;">View history</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 30px; color: #888;">
+                        {% if query %}No client names match “{{ query }}”.{% else %}Wala pang naitalang kliyente. Mag-add ng bagong record gamit ang button sa itaas.{% endif %}
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pop-up Modal Form para sa Direct Fill Out ng Client Name -->
+<div id="addClientModal" style="display: {% if open_client_form %}flex{% else %}none{% endif %}; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+    <div style="background: white; border-radius: 12px; width: 450px; padding: 25px; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3);">
+        
+        <!-- Close Button -->
+        <span onclick="closeClientModal()" style="position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #666;">&times;</span>
+        
+        <h2 style="margin-top: 0; color: #000; font-size: 20px;">Add New Client</h2>
+        
+        <form method="POST" action="{% url 'clients' %}"> 
+            {% csrf_token %}
+            
+            <!-- Direct Client Full Name Field -->
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px; color: #000;">Client Name:</label>
+                <input type="text" name="name" required placeholder="Enter full client name (e.g. Maria Santos)"
+                       style="width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px;">
+                {% for error in form.name.errors %}<small style="color:#b42318">{{ error }}</small>{% endfor %}
+            </div>
+
+            <!-- Email Field -->
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px; color: #000;">Email Address:</label>
+                <input type="email" name="email" required placeholder="client@email.com"
+                       style="width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px;">
+                {% for error in form.email.errors %}<small style="color:#b42318">{{ error }}</small>{% endfor %}
+            </div>
+
+            <!-- Phone Field -->
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px; color: #000;">Phone Number:</label>
+                <input type="text" name="phone" required placeholder="09123456789"
+                       style="width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px;">
+                {% for error in form.phone.errors %}<small style="color:#b42318">{{ error }}</small>{% endfor %}
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px; color: #000;">Address:</label>
+                <textarea name="address" required rows="3" placeholder="Client address" style="width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;font:inherit"></textarea>
+                {% for error in form.address.errors %}<small style="color:#b42318">{{ error }}</small>{% endfor %}
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" style="width: 100%; background: #FF2A85; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;">
+                Save Client Record
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openClientModal() {
+        document.getElementById('addClientModal').style.display = 'flex';
+    }
+
+    function closeClientModal() {
+        document.getElementById('addClientModal').style.display = 'none';
+    }
+
+    // Isara ang modal kapag pinindot sa labas ng box
+    window.onclick = function(event) {
+        var modal = document.getElementById('addClientModal');
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+</script>
+{% endblock %}

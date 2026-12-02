@@ -1,0 +1,579 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MFStyle Boutique | Gown & Suit Rental, Retail & Tailoring in Calabanga</title>
+    <meta name="description" content="MFStyle Boutique located at Zone 2 San Isidro, Calabanga, Camarines Sur (in front of MRDA Academic Center Inc.). Offering gown & suit rentals, apparel sales, and boutique services.">
+    <meta name="keywords" content="MFStyle, Boutique Calabanga, Gown Rental Calabanga, Suit Rental Camarines Sur, San Isidro Calabanga">
+
+    <style>
+        :root {
+            --primary: #FF2A85;
+            --primary-hover: #e01e72;
+            --bg-light: #F8F9FA;
+            --text-dark: #222222;
+            --text-muted: #666666;
+            --card-bg: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header & Tabs */
+        header {
+            background: var(--card-bg);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding: 12px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .brand-badge {
+            background: #000000;
+            color: #FFFFFF;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: transparent;
+            color: var(--text-dark);
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 8px 14px;
+            border-radius: 6px 6px 0 0;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            color: var(--primary);
+        }
+
+        .nav-btn.active {
+            background: rgba(255, 42, 133, 0.1);
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            font-weight: 700;
+        }
+
+        /* Tab Sections */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Home & Login Tab */
+        .hero-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 45px 8%;
+            background: linear-gradient(135deg, #fff0f6 0%, #f8f9fa 100%);
+            gap: 40px;
+            min-height: calc(100vh - 125px);
+        }
+
+        .hero-text {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255, 42, 133, 0.1);
+            color: var(--primary);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+
+        .hero-text h1 {
+            font-size: 36px;
+            margin: 0 0 16px 0;
+            line-height: 1.2;
+        }
+
+        .hero-text p {
+            color: var(--text-muted);
+            font-size: 15px;
+            margin-bottom: 20px;
+            max-width: 540px;
+            line-height: 1.6;
+        }
+
+        .hero-contact {
+            font-size: 14px;
+            color: #444;
+            line-height: 1.8;
+        }
+
+        .login-card {
+            background: var(--card-bg);
+            padding: 36px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px;
+            margin: 6px 0 14px 0;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            background: #F0F4F8;
+            font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #FFFFFF;
+        }
+
+        .account-type-choice {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 4px 0 16px;
+        }
+
+        .account-type-choice label {
+            display: block;
+            padding: 10px;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .account-type-choice input {
+            accent-color: var(--primary);
+            margin-right: 5px;
+        }
+
+        .btn-pink {
+            background: var(--primary);
+            color: #FFFFFF;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 15px;
+            transition: background 0.2s;
+        }
+
+        .btn-pink:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Content Container for Other Tabs */
+        .section-container {
+            padding: 40px 8%;
+            max-width: 1150px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .section-title h2 {
+            font-size: 28px;
+            margin: 0 0 6px 0;
+        }
+
+        .section-title p {
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 26px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: var(--primary);
+        }
+
+        .card p, .rules-list {
+            color: #555555;
+            line-height: 1.7;
+        }
+
+        .rules-list {
+            padding-left: 20px;
+            margin-bottom: 0;
+        }
+
+        /* Map-Style Location View */
+        .map-wrapper {
+            position: relative;
+            height: 480px;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            border: 1px solid #E0E0E0;
+        }
+
+        .map-overlay-card {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #FFFFFF;
+            padding: 22px;
+            border-radius: 14px;
+            width: 320px;
+            max-width: calc(100% - 40px);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+            z-index: 10;
+        }
+
+        .map-pin-badge {
+            background: var(--primary);
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        .map-btn {
+            display: block;
+            text-align: center;
+            margin-top: 14px;
+            background: var(--primary);
+            color: #FFFFFF;
+            padding: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .map-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        footer {
+            background: #222222;
+            color: #CCCCCC;
+            text-align: center;
+            padding: 16px 8%;
+            font-size: 13px;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <header>
+        <div class="brand" onclick="switchTab('home', document.getElementById('btn-home'))">
+            <img src="{% static 'image/logo.png' %}" height="40" alt="MFStyle Logo" onerror="this.style.display='none'">
+            <span class="brand-badge">MFStyle</span>
+        </div>
+
+        <nav>
+            <button type="button" id="btn-home" class="nav-btn active" onclick="switchTab('home', this)">Home &amp; Login</button>
+            <button type="button" id="btn-about" class="nav-btn" onclick="switchTab('about', this)">About Us</button>
+            <button type="button" id="btn-services" class="nav-btn" onclick="switchTab('services', this)">Services</button>
+            <button type="button" id="btn-rules" class="nav-btn" onclick="switchTab('rules', this)">Rules &amp; Regulations</button>
+            <button type="button" id="btn-location" class="nav-btn" onclick="switchTab('location', this)">Location &amp; Contact</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- TAB 1: HOME & LOGIN -->
+        <div id="tab-home" class="tab-panel active">
+            <div class="hero-wrapper">
+                <div class="hero-text">
+                    <span class="badge">Calabanga's Premier Fashion &amp; Rental Boutique</span>
+                    <h1>Elevate Your Style for Every Special Occasion</h1>
+                    <p>
+                        Welcome to <strong>MFStyle</strong>—your trusted local destination in Calabanga, Camarines Sur for elegant gown and suit rentals, trendy ready-to-wear apparel, and personalized styling services.
+                    </p>
+                    <div class="hero-contact">
+                        <div><strong>Address:</strong> Zone 2, San Isidro, Calabanga, Camarines Sur (In front of MRDA Academic Center Inc.)</div>
+                        <div><strong>Email:</strong> fhielstyle@gmail.com &nbsp;|&nbsp; <strong>Contact:</strong> 03543528662</div>
+                    </div>
+                </div>
+
+                <!-- Django Login Card -->
+                <div class="login-card">
+                    <img src="{% static 'image/logo.png' %}" height="55" alt="Logo" style="margin-bottom: 10px;" onerror="this.style.display='none'">
+                    <div>
+                        <span class="brand-badge" style="display: inline-block; margin-bottom: 6px;">MFStyle</span>
+                    </div>
+                    <p style="color: #666; font-size: 13px; margin: 0 0 20px 0;">Client and Boutique Portal</p>
+
+                    {% for message in messages %}
+                        <p style="color: #a11; font-size: 13px; background: #ffe6e6; padding: 8px; border-radius: 6px;">{{ message }}</p>
+                    {% endfor %}
+
+                    <form method="POST" style="text-align: left;">
+                        {% csrf_token %}
+                        <label style="font-size: 13px; font-weight: 600;">Log in as</label>
+                        <div class="account-type-choice">
+                            <label><input type="radio" name="account_type" value="client" checked> Client</label>
+                            <label><input type="radio" name="account_type" value="admin"> Admin</label>
+                        </div>
+                        <label style="font-size: 13px; font-weight: 600;">Username</label>
+                        <input type="text" name="username" class="form-control" placeholder="Enter your username" required>
+
+                        <label style="font-size: 13px; font-weight: 600;">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+
+                        <button type="submit" class="btn-pink">Log In</button>
+                    </form>
+
+                    <p style="color: #888; font-size: 12px; margin-top: 20px; margin-bottom: 0;">
+                        New client? <a href="{% url 'register' %}" style="color: #FF2A85; font-weight: 600;">Create an account</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: ABOUT US, MISSION & VISION -->
+        <div id="tab-about" class="tab-panel">
+            <div class="section-container">
+                <div class="section-title">
+                    <h2>About MFStyle</h2>
+                    <p>Bringing confidence, elegance, and accessible fashion to Calabanga</p>
+                </div>
+
+                <div class="card" style="margin-bottom: 20px;">
+                    <h3>Who We Are</h3>
+                    <p style="margin-bottom: 0;">
+                        Founded to serve the community of Calabanga and neighboring towns in Camarines Sur, <strong>MFStyle</strong> bridges the gap between high-end formalwear and budget-friendly accessibility. Whether you are preparing for a wedding, graduation, prom, debut, or everyday casual wear, we provide curated collections for both rental and direct purchase.
+                    </p>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>Our Mission</h3>
+                        <p style="margin-bottom: 0;">
+                            To provide high-quality, stylish, and affordable clothing rentals and retail apparel while delivering warm, reliable customer service that makes every client feel confident on their most memorable occasions.
+                        </p>
+                    </div>
+                    <div class="card">
+                        <h3>Our Vision</h3>
+                        <p style="margin-bottom: 0;">
+                            To be the leading and most trusted boutique and formalwear rental hub in Calabanga, Camarines Sur, recognized for modern fashion selections, seamless inventory management, and customer satisfaction.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: SERVICES -->
+        <div id="tab-services" class="tab-panel">
+            <div class="section-container">
+                <div class="section-title">
+                    <h2>Our Services</h2>
+                    <p>Everything you need to look your best</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <h3>Gown &amp; Suit Rentals</h3>
+                        <p>Wide selection of wedding gowns, debut dresses, barongs, coats, and formal attire available for short-term event rentals.</p>
+                    </div>
+                    <div class="card">
+                        <h3>Retail &amp; Apparel Sales</h3>
+                        <p>Brand-new trendy outfits, casual wear, and fashion accessories available for direct purchase at budget-friendly prices.</p>
+                    </div>
+                    <div class="card">
+                        <h3>Fitting &amp; Reservations</h3>
+                        <p>In-store fitting sessions, advance event reservations, and minor sizing adjustments to ensure the perfect fit before your event.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: RULES & REGULATIONS -->
+        <div id="tab-rules" class="tab-panel">
+            <div class="section-container">
+                <div class="section-title">
+                    <h2>Store Rules &amp; Regulations</h2>
+                    <p>Please review our policies for renting and purchasing items</p>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>Renting Policies</h3>
+                        <ul class="rules-list">
+                            <li><strong>Valid ID &amp; Deposit:</strong> Renters must present at least one (1) valid government or school ID and settle the required security deposit upon pickup.</li>
+                            <li><strong>Rental Duration:</strong> Standard rental period is <strong>3 days</strong> (1 day before, event day, and 1 day after). Late returns incur a daily penalty fee.</li>
+                            <li><strong>Care &amp; Cleaning:</strong> Do not wash, iron, or alter rented gowns/suits yourself. Cleaning is handled by MFStyle.</li>
+                            <li><strong>Damages &amp; Loss:</strong> Major stains, burns, tears, or lost accessories will be deducted from the security deposit or charged accordingly.</li>
+                            <li><strong>Reservations:</strong> A 50% down payment is required to reserve an outfit for a specific date.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Selling &amp; Purchase Policies</h3>
+                        <ul class="rules-list">
+                            <li><strong>Inspection Before Purchase:</strong> Customers are encouraged to inspect and fit items thoroughly inside the store before completing payment.</li>
+                            <li><strong>Exchange Policy:</strong> Regular-priced items may be exchanged for a different size/item within <strong>3 days</strong> of purchase, provided tags are intact and unworn.</li>
+                            <li><strong>No Cash Refunds:</strong> All completed sales are final; exchanges or store credits are offered only for valid sizing or factory defect issues.</li>
+                            <li><strong>Sale / Clearance Items:</strong> Discounted, clearance, and custom-altered items are sold "as-is" and are not eligible for return or exchange.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: LOCATION (MAP-STYLE VIEW) & CONTACT -->
+        <div id="tab-location" class="tab-panel">
+            <div class="section-container">
+                <div class="map-wrapper">
+                    <!-- Interactive Google Map -->
+                    <iframe
+                        title="MFStyle Location Map"
+                        width="100%"
+                        height="100%"
+                        style="border: 0;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        src="https://maps.google.com/maps?q=MRDA%20Academic%20Center%20Inc%20San%20Isidro%20Calabanga%20Camarines%20Sur&t=&z=17&ie=UTF8&iwloc=&output=embed"
+                        allowfullscreen>
+                    </iframe>
+
+                    <!-- Floating Google Maps Place Card -->
+                    <div class="map-overlay-card">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <span class="map-pin-badge">STORE PIN</span>
+                            <span style="font-size: 12px; color: #16a34a; font-weight: 600;">● Open Today</span>
+                        </div>
+
+                        <h3 style="margin: 0 0 6px 0; font-size: 20px; color: #111;">MFStyle Boutique</h3>
+                        <p style="margin: 0 0 12px 0; font-size: 13px; color: #555; line-height: 1.5;">
+                            Zone 2, San Isidro, Calabanga, Camarines Sur, 4405<br>
+                            <strong>Landmark:</strong> In front of MRDA Academic Center Inc.
+                        </p>
+
+                        <hr style="border: none; border-top: 1px solid #eee; margin: 12px 0;">
+
+                        <div style="font-size: 13px; color: #333; line-height: 1.8;">
+                            <div><strong>Email:</strong> <a href="mailto:fhielstyle@gmail.com" style="color: #FF2A85; text-decoration: none;">fhielstyle@gmail.com</a></div>
+                            <div><strong>Phone:</strong> <a href="tel:03543528662" style="color: #FF2A85; text-decoration: none;">03543528662</a></div>
+                            <div><strong>Hours:</strong> Mon–Sat (8:00 AM – 6:00 PM)</div>
+                        </div>
+
+                        <a
+                            href="https://www.google.com/maps/search/?api=1&query=MRDA+Academic+Center+Inc+San+Isidro+Calabanga+Camarines+Sur"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="map-btn">
+                            Open in Google Maps ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p style="margin: 0;">
+            &copy; 2026 MFStyle Boutique — Zone 2, San Isidro, Calabanga, Camarines Sur | fhielstyle@gmail.com | 03543528662
+        </p>
+    </footer>
+
+    <!-- Pure JavaScript Tab Switcher -->
+    <script>
+        function switchTab(tabName, buttonElement) {
+            // Hide all panels
+            const panels = document.querySelectorAll('.tab-panel');
+            panels.forEach(panel => panel.classList.remove('active'));
+
+            // Remove active class from all nav buttons
+            const buttons = document.querySelectorAll('.nav-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            // Show selected panel and highlight button
+            document.getElementById('tab-' + tabName).classList.add('active');
+            if (buttonElement) {
+                buttonElement.classList.add('active');
+            }
+        }
+    </script>
+
+</body>
+</html>

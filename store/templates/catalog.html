@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<style>
+    .staff-image-open{display:block;width:100%;padding:0;border:0;border-radius:8px;background:transparent;cursor:zoom-in}
+    .staff-item-dialog{width:min(920px,94vw);max-height:92vh;padding:22px;border:0;border-radius:16px;box-shadow:0 18px 70px #0005;overflow:auto}
+    .staff-item-dialog::backdrop{background:#17121bcc}
+    .staff-dialog-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr);gap:22px;align-items:start}
+    .staff-dialog-image{width:100%;height:min(72vh,680px);object-fit:contain;background:#f1edf0;border-radius:10px}
+    .add-item-dialog{width:min(700px,94vw);max-height:90vh;padding:24px;border:0;border-radius:14px;box-shadow:0 18px 70px #0005;overflow:auto}
+    .add-item-dialog::backdrop{background:#17121bcc}
+    @media(max-width:680px){.staff-dialog-layout{grid-template-columns:1fr}.staff-dialog-image{height:55vh}}
+</style>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2>{% if show_archived %}Catalog Archive{% else %}Catalog{% endif %}</h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <a href="{% if show_archived %}{% url 'products' %}{% else %}{% url 'products' %}?show_archived=1{% endif %}" style="padding:10px 12px;color:#555;text-decoration:none;border:1px solid #ddd;border-radius:8px;">{% if show_archived %}View Catalog{% else %}View Archive{% endif %}</a>
+        {% if not show_archived %}<button type="button" id="open-add-item" style="padding:10px 15px;background:#FF2A85;color:white;border:0;border-radius:8px;cursor:pointer;">+ Add Item</button>{% endif %}
+    </div>
+</div>
+
+{% for message in messages %}<p style="padding:12px 15px;background:#e8f6ee;color:#17643a;border-radius:8px;">{{ message }}</p>{% endfor %}
+
+{% if design_requests %}<section style="background:white;border:1px solid #E0E0E0;border-radius:12px;padding:18px;margin-bottom:24px;">
+    <h3 style="margin:0 0 14px">Personalized design requests</h3>
+    {% for design in design_requests %}
+        <article style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #eee;flex-wrap:wrap">
+            <a href="{{ design.design_image.url }}" target="_blank" rel="noopener"><img src="{{ design.design_image.url }}" alt="Design sent by {{ design.client.name }}" style="width:90px;height:100px;object-fit:cover;border-radius:8px"></a>
+            <div><strong>{{ design.client.name }}</strong><div style="color:#666">{{ design.client.email }} · {{ design.client.phone }}</div>
+                {% if design.fitting_appointment %}<div>Measurement appointment: {{ design.fitting_appointment.date|date:"M j, Y" }} at {{ design.fitting_appointment.time|time:"g:i A" }}</div>{% endif %}
+                <small style="color:#666">Request received {{ design.created_at|date:"M j, Y g:i A" }} · {{ design.status }}</small>
+            </div>
+        </article>
+    {% endfor %}
+</section>{% endif %}
+
+{% if not show_archived %}<dialog id="add-catalog-item" class="add-item-dialog" {% if open_add_form %}data-open-on-load="true"{% endif %}>
+    <button type="button" id="close-add-item" aria-label="Close" style="float:right;border:0;background:#f3edf1;border-radius:50%;width:38px;height:38px;font-size:22px;cursor:pointer;">&times;</button>
+    <h2 style="margin:0 48px 18px 0;">Add Item</h2>
+    <form id="catalog-product-form" method="post" enctype="multipart/form-data" style="max-width:650px;">
+        {% csrf_token %}
+        {% for field in form %}
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-weight:600;margin-bottom:6px;">{{ field.label }}</label>
+                {% if field.name == 'listing_type' %}
+                    <div style="display:flex;gap:16px;flex-wrap:wrap;">{% for choice in field %}<label style="display:flex;align-items:center;gap:6px;font-weight:400;">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}</div>
+                {% else %}
+                    {{ field }}
+                {% endif %}
+                {% if field.name == 'image' %}<img id="product-image-preview" alt="Selected product image preview" style="display:none;width:100%;height:420px;max-width:100%;object-fit:contain;object-position:center;background:#f1edf0;margin-top:12px;border:1px solid #ddd;border-radius:8px;">{% endif %}
+                {% for error in field.errors %}<p style="color:#b42318;margin:5px 0;">{{ error }}</p>{% endfor %}
+            </div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<p style="color:#b42318;">{{ error }}</p>{% endfor %}
+        <button type="submit" style="border:0;padding:10px 16px;background:#FF2A85;color:white;border-radius:8px;cursor:pointer;">Save Item</button>
+    </form>
+</dialog>{% endif %}
+<script>
+(() => {
+    const addDialog = document.getElementById('add-catalog-item');
+    const openButton = document.getElementById('open-add-item');
+    if (addDialog && openButton) openButton.addEventListener('click', () => addDialog.showModal());
+    if (addDialog) {
+        addDialog.querySelector('#close-add-item').addEventListener('click', () => addDialog.close());
+        addDialog.addEventListener('click', event => { if (event.target === addDialog) addDialog.close(); });
+        if (addDialog.dataset.openOnLoad === 'true') addDialog.showModal();
+    }
+    const input = document.getElementById('id_image');
+    const preview = document.getElementById('product-image-preview');
+    if (!input || !preview) return;
+    input.addEventListener('change', () => {
+        const file = input.files && input.files[0];
+        if (!file) { preview.removeAttribute('src'); preview.style.display = 'none'; return; }
+        const reader = new FileReader();
+        reader.onload = event => { preview.src = event.target.result; preview.style.display = 'block'; };
+        reader.readAsDataURL(file);
+    });
+})();
+</script>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;">
+    {% for product in products %}
+        <article style="background:white;border-radius:12px;padding:15px;border:1px solid #E0E0E0;">
+            {% if product.image %}<button type="button" class="staff-image-open" data-staff-item-preview data-image="{{ product.image.url }}" data-title="{{ product.title }}" data-category="{{ product.category }}" data-usage="{{ product.usage_category }}" data-sale="{% if product.available_for_sale %}PHP {{ product.price }}{% else %}Not for sale{% endif %}" data-rental="{% if product.available_for_rent %}PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}{% else %}Not for rent{% endif %}" data-edit="{% url 'product_edit' product.id %}" aria-label="View full details for {{ product.title }}"><img src="{{ product.image.url }}" alt="{{ product.title }}" style="display:block;width:100%;height:310px;object-fit:contain;object-position:center;background:#f1edf0;border-radius:8px;"></button>{% endif %}
+            <p style="color:#666;margin:10px 0 4px;">{{ product.category }}</p>
+            <h3 style="margin:0 0 8px;">{{ product.title }}</h3>
+            <p style="margin:0 0 8px;font-size:13px;color:#666;">{{ product.usage_category }}</p>
+            {% if product.available_for_sale %}<p style="color:#FF2A85;font-weight:bold;margin:0;">Sale: PHP {{ product.price }}</p>{% endif %}
+            {% if product.available_for_rent %}<p style="color:#666;margin:6px 0 0;">Rental: PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</p>{% endif %}
+            {% if product.available_for_rent %}<p style="margin:6px 0 0;color:{% if product.is_available_for_rent %}#137333{% else %}#b42318{% endif %};font-size:13px;font-weight:600">{% if product.is_available_for_rent %}Available for rent{% else %}Rented{% if product.available_again_date %} until {{ product.available_again_date|date:"M j, Y" }}{% endif %}{% endif %}</p>{% endif %}
+            {% if product.available_for_rent %}<span style="display:inline-block;margin-top:10px;padding:4px 8px;background:#fbe3ef;border-radius:20px;font-size:12px;">For rent</span>{% endif %}
+            {% if product.available_for_sale %}<span style="display:inline-block;margin-top:10px;padding:4px 8px;background:#eaf2ff;border-radius:20px;font-size:12px;">For sale</span>{% endif %}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+                {% if show_archived %}
+                    <form method="post" action="{% url 'restore_catalog_item' product.id %}">{% csrf_token %}<button type="submit" style="padding:8px 12px;border:0;background:#276749;color:white;border-radius:7px;cursor:pointer;">Restore to catalog</button></form>
+                    <form method="post" action="{% url 'permanently_delete_catalog_item' product.id %}" onsubmit="return confirm('Permanently delete {{ product.title|escapejs }}? This will also delete its related rental transactions.');">{% csrf_token %}<button type="submit" aria-label="Permanently delete {{ product.title }}" title="Delete permanently" style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #b42318;background:white;color:#b42318;border-radius:7px;cursor:pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>Delete permanently</button></form>
+                {% else %}
+                    <a href="{% url 'product_edit' product.id %}" style="display:inline-block;padding:8px 12px;border:1px solid #FF2A85;color:#D51F70;border-radius:7px;text-decoration:none;">Edit item</a>
+                    <form method="post" action="{% url 'remove_catalog_item' product.id %}" onsubmit="return confirm('Remove {{ product.title|escapejs }} from the catalog? Its rental and order history will be kept.');">{% csrf_token %}<button type="submit" aria-label="Move {{ product.title }} to trash" title="Move to trash" style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #b42318;background:white;color:#b42318;border-radius:7px;cursor:pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>Move to trash</button></form>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}<p>No items found in catalog.</p>{% endfor %}
+</div>
+<dialog class="staff-item-dialog" id="staffItemDialog" aria-labelledby="staffDialogTitle">
+    <button type="button" data-close-staff-dialog style="float:right;border:0;background:#f3edf1;border-radius:50%;width:38px;height:38px;font-size:22px;cursor:pointer;" aria-label="Close details">&times;</button>
+    <div class="staff-dialog-layout"><img class="staff-dialog-image" alt=""><div><p data-staff-category style="color:#666;"></p><h2 id="staffDialogTitle" data-staff-title></h2><p data-staff-usage></p><p data-staff-sale></p><p data-staff-rental></p>{% if not show_archived %}<a data-staff-edit href="" style="display:inline-block;padding:8px 12px;border:1px solid #FF2A85;color:#D51F70;border-radius:7px;text-decoration:none;">Edit item</a>{% endif %}</div></div>
+</dialog>
+<script>
+(() => {
+    const dialog = document.getElementById('staffItemDialog');
+    const image = dialog.querySelector('.staff-dialog-image');
+    const text = key => dialog.querySelector(`[data-staff-${key}]`);
+    document.querySelectorAll('[data-staff-item-preview]').forEach(button => button.addEventListener('click', () => {
+        image.src = button.dataset.image; image.alt = button.dataset.title;
+        text('title').textContent = button.dataset.title;
+        text('category').textContent = button.dataset.category;
+        text('usage').textContent = button.dataset.usage;
+        text('sale').textContent = `Sale: ${button.dataset.sale}`;
+        text('rental').textContent = `Rental: ${button.dataset.rental}`;
+        if (text('edit')) text('edit').href = button.dataset.edit;
+        dialog.showModal();
+    }));
+    dialog.querySelector('[data-close-staff-dialog]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+})();
+</script>
+{% endblock %}

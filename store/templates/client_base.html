@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}MFStyle Client Account{% endblock %}</title>
+    <style>
+        :root { --pink: #ff2a85; --ink: #25212a; --muted: #706b73; --line: #eee8ed; --surface: #fff; --bg: #faf7f9; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 15px 'Segoe UI', Arial, sans-serif; }
+        header { background: #fff; border-bottom: 1px solid var(--line); padding: 15px max(5%, calc((100% - 1160px)/2)); display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        header a { color: var(--ink); text-decoration: none; }
+        .brand { color: var(--pink); font-size: 22px; font-weight: 750; }
+        nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+        nav a { font-weight: 600; }
+        main { max-width: 1160px; margin: 30px auto; padding: 0 20px 40px; }
+        h1, h2, h3 { margin-top: 0; }
+        .muted { color: var(--muted); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+        .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+        .button { display: inline-block; background: var(--pink); color: white; border: 0; border-radius: 8px; padding: 10px 15px; font-weight: 650; text-decoration: none; cursor: pointer; font: inherit; }
+        .button.secondary { background: #fff; color: var(--pink); border: 1px solid var(--pink); }
+        .button.small { padding: 7px 10px; font-size: 13px; }
+        .form-input, input, select, textarea { display: block; width: 100%; border: 1px solid #ddd4dc; border-radius: 8px; padding: 11px; margin: 6px 0 15px; font: inherit; }
+        label { font-weight: 600; }
+        .notice { padding: 12px 15px; margin-bottom: 12px; border-radius: 8px; background: #f2eaf0; }
+        .notice.error { background: #ffe8e8; color: #8b1b1b; }
+        .notice.success { background: #e8f6ee; color: #17643a; }
+        .notification-menu{position:relative}.notification-toggle{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid #ddd4dc;border-radius:50%;background:#fff;color:var(--ink);cursor:pointer}.notification-badge{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--pink);color:#fff;font-size:11px;line-height:18px;font-weight:700}.notification-panel{position:absolute;right:0;top:46px;width:min(340px,88vw);max-height:360px;overflow:auto;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 12px 35px #0003;z-index:200;padding:12px}.notification-panel p{font-size:14px;border-bottom:1px solid var(--line);padding:8px;margin:0}.notification-empty{padding:12px;color:var(--muted);font-size:14px}
+        .pill { display: inline-block; border-radius: 999px; background: #fbe3ef; color: #9f1b57; padding: 5px 10px; font-size: 13px; }
+        .product-image { display: block; width: 100%; height: 310px; object-fit: contain; object-position: center; border-radius: 9px; background: #f1edf0; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        @media (max-width: 640px) { header { align-items: flex-start; flex-direction: column; } nav { gap: 12px; } main { margin-top: 20px; } }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <header>
+        <a class="brand" href="{% url 'client_account' %}">MFStyle</a>
+        <nav>
+            <details class="notification-menu" data-notification-menu data-read-url="{% url 'mark_client_notifications_read' %}">
+                <summary class="notification-toggle" aria-label="Notifications" title="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>{% if client_notification_count %}<span class="notification-badge">{{ client_notification_count }}</span>{% endif %}</summary>
+                <div class="notification-panel"><strong>Notifications</strong>{% for notification in client_notifications %}<p>{{ notification.message }}<br><small>{{ notification.created_at|date:"M j, g:i A" }}</small><form method="post" action="{% url 'dismiss_client_notification' notification.id %}">{% csrf_token %}<button class="button secondary small" type="submit">Got it</button></form></p>{% empty %}<div class="notification-empty">You’re all caught up.</div>{% endfor %}</div>
+            </details>
+            <a href="{% url 'client_catalog' %}">Catalog</a>
+            <a href="{% url 'client_wedding_packages' %}">Wedding packages</a>
+            <a href="{% url 'client_messages' %}">Messages</a>
+            <a href="{% url 'client_account' %}">My account</a>
+            <a href="{% url 'client_cart' %}">Cart</a>
+            <form method="post" action="{% url 'logout' %}" style="margin:0" onsubmit="return confirm('Are you sure you want to log out?')">{% csrf_token %}<button type="submit" style="border:0;background:none;font:inherit;font-weight:600;cursor:pointer">Log out</button></form>
+        </nav>
+    </header>
+    <main>
+        {% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+    <script>
+        document.querySelectorAll('[data-notification-menu]').forEach((menu) => {
+            menu.addEventListener('toggle', async () => {
+                if (!menu.open || menu.dataset.read) return;
+                menu.dataset.read = 'true';
+                const badge = menu.querySelector('.notification-badge');
+                if (!badge) return;
+                try {
+                    const csrf = document.cookie.split('; ').find((row) => row.startsWith('csrftoken='))?.split('=')[1];
+                    const response = await fetch(menu.dataset.readUrl, {
+                        method: 'POST', credentials: 'same-origin',
+                        headers: {'X-CSRFToken': decodeURIComponent(csrf || ''), 'X-Requested-With': 'XMLHttpRequest'},
+                    });
+                    if (response.ok && response.headers.get('content-type')?.includes('application/json')) badge.remove();
+                    else delete menu.dataset.read;
+                } catch { delete menu.dataset.read; }
+            });
+        });
+    </script>
+</body>
+</html>

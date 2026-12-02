@@ -1,0 +1,14 @@
+{% extends 'client_base.html' %}
+{% block title %}Request Appointment | MFStyle{% endblock %}
+{% block content %}
+<section class="card" style="max-width:760px">
+    <h1>Request an appointment</h1>
+    <p class="muted">Red dates are unavailable. Choose an available date to see open appointment times. Your request will be confirmed by the boutique.</p>
+    <form method="post" id="appointmentForm">{% csrf_token %}
+        <label for="service">Service</label>
+        <select id="service" name="service" required><option value="">Choose a service</option><option>Fitting / measurement</option><option>Consultation</option></select>
+        {% include 'appointment_calendar.html' %}
+        <button class="button" id="appointmentSubmit" type="submit" disabled>Send appointment request</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .task-dialog{width:min(560px,94vw);max-height:90vh;padding:25px;border:0;border-radius:14px;box-shadow:0 18px 70px #0005;overflow:auto}
+    .task-dialog::backdrop{background:#17121bcc}
+    .task-input{width:100%;padding:10px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box}
+    .task-field{margin:14px 0}.task-field label{display:block;font-weight:600;margin-bottom:6px}
+    .task-table{width:100%;border-collapse:collapse;text-align:left;min-width:540px}
+    .task-table th,.task-table td{padding:13px;border-bottom:1px solid #eee}
+    .task-card{background:#fff;border-radius:12px;padding:20px;overflow-x:auto;box-shadow:0 4px 12px rgba(0,0,0,.05)}
+    .pink-button{background:#ff2a85;color:#fff;border:0;padding:11px 18px;border-radius:8px;font-weight:700;cursor:pointer}
+</style>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap">
+    <div><h1 style="margin:0">To-Do Task Lists</h1><p style="color:#666;margin:6px 0 0">Manage boutique tasks, fittings, and daily operations.</p></div>
+    <button type="button" class="pink-button" id="open-task-form">+ Add New Task</button>
+</div>
+{% for message in messages %}<p style="padding:12px 15px;background:#e8f6ee;color:#17643a;border-radius:8px">{{ message }}</p>{% endfor %}
+<div class="task-card"><table class="task-table">
+    <thead><tr style="color:#666;font-size:13px"><th>TASK</th><th>DUE DATE</th><th>PRIORITY</th><th>STATUS</th></tr></thead>
+    <tbody>{% for task in tasks %}
+        <tr><td><strong>{{ task.title }}</strong>{% if task.description %}<div style="color:#666;margin-top:4px">{{ task.description|linebreaksbr }}</div>{% endif %}</td><td>{{ task.due_date|date:"M j, Y" }}</td><td>{{ task.get_priority_display }}</td><td>Pending</td></tr>
+    {% empty %}<tr><td colspan="4" style="text-align:center;padding:30px;color:#888">No tasks yet. Add a task with the button above.</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<dialog id="task-dialog" class="task-dialog" {% if form.errors %}data-open-on-load="true"{% endif %}>
+    <button type="button" id="close-task-form" aria-label="Close" style="float:right;border:0;background:#f3edf1;border-radius:50%;width:36px;height:36px;font-size:22px;cursor:pointer">&times;</button>
+    <h2 style="margin:0 45px 18px 0">New task note</h2>
+    <form method="post">{% csrf_token %}
+        {% for field in form %}<div class="task-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<small style="display:block;color:#b42318;margin-top:4px">{{ error }}</small>{% endfor %}
+        </div>{% endfor %}
+        {% for error in form.non_field_errors %}<p style="color:#b42318">{{ error }}</p>{% endfor %}
+        <p style="color:#666;font-size:13px">Tasks due today or tomorrow will appear in the notification bell.</p>
+        <button type="submit" class="pink-button" style="width:100%">Save task</button>
+    </form>
+</dialog>
+<script>
+(() => {
+    const dialog=document.getElementById('task-dialog');
+    document.getElementById('open-task-form').addEventListener('click',()=>dialog.showModal());
+    document.getElementById('close-task-form').addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
+    if(dialog.dataset.openOnLoad==='true')dialog.showModal();
+})();
+</script>
+{% endblock %}

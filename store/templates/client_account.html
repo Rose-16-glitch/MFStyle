@@ -1,0 +1,65 @@
+{% extends 'client_base.html' %}{% block title %}My Account | MFStyle{% endblock %}{% block content %}
+<h1>Hello, {{ client.name }}</h1>
+<p class="muted">Track appointments, rentals, and purchase orders here.</p>
+<div class="muted" style="margin-bottom:14px">Notifications are kept for 30 days.</div>
+{% if client.cancellation_status == 'Pending' %}<div class="notice">Your account cancellation request is waiting for the boutique’s review.</div>{% elif client.cancellation_status == 'Declined' %}<div class="notice">Your account cancellation request was declined. You may submit another request below.</div>{% endif %}
+{% if client.cancellation_status != 'Pending' and client.cancellation_status != 'Approved' %}<form method="post" action="{% url 'account_cancellation_request' %}" style="margin-bottom:16px" onsubmit="return confirm('Request cancellation of your client account? The boutique will review it.');">{% csrf_token %}<button class="button secondary" type="submit">Request account cancellation</button></form>{% endif %}
+{% for notification in client_notifications %}<div class="notice"><strong>Update from the boutique</strong><p>{{ notification.message }}</p><form method="post" action="{% url 'dismiss_client_notification' notification.id %}">{% csrf_token %}<button class="button secondary small" type="submit">Got it</button></form></div>{% endfor %}
+<p><a class="button" href="{% url 'client_catalog' %}">Browse catalog</a> <a class="button secondary" href="{% url 'appointment_request' %}">Request an appointment</a></p>
+
+<section class="card" style="margin:22px 0"><h2>Appointments</h2>{% for appointment in appointments %}<div style="padding:12px 0;border-bottom:1px solid #eee8ed"><strong>{{ appointment.service }}</strong><div class="muted">{{ appointment.date|date:"M j, Y" }} at {{ appointment.time|time:"g:i A" }} - <span class="pill">{{ appointment.status }}</span></div></div>{% empty %}<p class="muted">No appointments requested yet.</p>{% endfor %}</section>
+
+<section class="card" style="margin:22px 0"><h2>Rental requests and garment schedule</h2>{% for rental in rentals %}<article style="padding:14px 0;border-bottom:1px solid #eee8ed"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>{{ rental.product.title }}</strong><span class="pill">{{ rental.get_status_display }}</span></div><div class="muted" style="margin-top:8px">Rental amount: PHP {{ rental.price }}</div><p>{% if rental.fulfillment_method == 'Delivery' %}Delivery to: {{ rental.delivery_address }} · Shipping fee: PHP {{ rental.delivery_fee }}{% else %}Store pickup{% endif %}</p>{% if rental.fitting_appointment %}<div>Fitting request: {{ rental.fitting_appointment.date|date:"M j, Y" }} at {{ rental.fitting_appointment.time|time:"g:i A" }} ({{ rental.fitting_appointment.status }})</div>{% endif %}{% if rental.pickup_date %}<div>Scheduled {{ rental.get_fulfillment_method_display|lower }}: {{ rental.pickup_date|date:"M j, Y" }}{% if rental.fulfillment_time %} at {{ rental.fulfillment_time|time:"g:i A" }}{% endif %}</div>{% endif %}{% if rental.rented_date %}<div>Picked up: {{ rental.rented_date|date:"M j, Y" }}</div>{% endif %}{% if rental.due_date %}<div>Return by: {{ rental.due_date|date:"M j, Y" }}</div>{% endif %}{% if rental.cancellation_requested_at %}<p class="muted">Cancellation request sent. The boutique will review it.</p>{% elif rental.can_request_cancellation %}<form method="post" action="{% url 'rental_cancellation_request' rental.id %}" style="margin-top:10px" onsubmit="return confirm('Send a cancellation request for this rental? The boutique will review your request.');">{% csrf_token %}<button class="button secondary" type="submit">Request cancellation</button></form>{% elif rental.pickup_date and rental.status != 'Returned' and rental.status != 'Cancelled' %}<p class="muted">Cancellation requests close two days before pickup.</p>{% endif %}</article>{% empty %}<p class="muted">You have no rental requests yet. Choose a catalog item to reserve and request a fitting.</p>{% endfor %}</section>
+
+<section class="card" style="margin:22px 0"><h2>Purchase orders</h2>{% for order in orders %}<article style="padding:14px 0;border-bottom:1px solid #eee8ed"><div style="display:flex;justify-content:space-between;gap:12px"><strong>Order #{{ order.id }}</strong><span class="pill">{% if order.status == 'Completed' %}Received{% else %}{{ order.get_status_display }}{% endif %}</span></div><p class="muted">{{ order.created_at|date:"M j, Y g:i A" }} · {{ order.payment_method }}</p>{% if order.scheduled_date %}<p>Requested {{ order.get_fulfillment_method_display|lower }}: {{ order.scheduled_date|date:"M j, Y" }}{% if order.scheduled_time %} at {{ order.scheduled_time|time:"g:i A" }}{% endif %}</p>{% endif %}<p>{% if order.fulfillment_method == 'Delivery' %}Delivery address: {{ order.delivery_address }}{% else %}Store pickup{% endif %}</p><ul>{% for item in order.items.all %}<li>{{ item.quantity }} x {{ item.product_title }} - PHP {{ item.unit_price }}</li>{% endfor %}</ul>{% if order.fulfillment_method == 'Delivery' %}<p>Shipping fee (PHP {{ delivery_rate }}/km): PHP {{ order.delivery_fee }}</p>{% endif %}<strong>Total due: PHP {{ order.total }}</strong>
+{% if order.status == 'Cancellation requested' %}<p class="muted">Your cancellation request is waiting for owner approval.</p>{% elif order.status == 'Refund requested' %}<p class="muted">Your refund request is waiting for boutique review.</p>{% elif order.status == 'Cancelled' %}<p class="muted">This order was cancelled.</p>{% elif order.status == 'Refunded' %}<p class="muted">This order was refunded.</p>{% endif %}
+{% if order.status == 'Pending' or order.status == 'Confirmed' or order.status == 'Preparing' %}<form method="post" action="{% url 'order_action' order.id %}" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="button secondary small" type="submit">Request order cancellation</button></form>{% endif %}
+{% if order.status == 'Delivered' or order.status == 'Picked up' %}<form method="post" action="{% url 'order_action' order.id %}" style="display:inline-block;margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="received"><button class="button small" type="submit">Confirm received</button></form><form method="post" action="{% url 'order_action' order.id %}" style="display:inline-block;margin:10px 0 0 8px">{% csrf_token %}<input type="hidden" name="action" value="refund"><button class="button secondary small" type="submit">Request refund</button></form>{% elif order.status == 'Received' or order.status == 'Completed' %}<form method="post" action="{% url 'order_action' order.id %}" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="refund"><button class="button secondary small" type="submit">Request refund</button></form>{% endif %}
+{% if order.status == 'Pending' or order.status == 'Confirmed' or order.status == 'Preparing' %}<form method="post" action="{% url 'update_order_collection' order.id %}" data-delivery-form style="margin-top:14px">{% csrf_token %}<label>Change collection method<select name="fulfillment_method" data-delivery-method><option value="Pickup" {% if order.fulfillment_method == 'Pickup' %}selected{% endif %}>Store pickup</option><option value="Delivery" {% if order.fulfillment_method == 'Delivery' %}selected{% endif %}>Delivery</option></select></label><div data-delivery-fields {% if order.fulfillment_method != 'Delivery' %}hidden{% endif %}><label>Delivery address<textarea name="delivery_address" data-delivery-address rows="2">{{ order.delivery_address }}</textarea></label><input type="hidden" name="delivery_latitude" data-delivery-latitude><input type="hidden" name="delivery_longitude" data-delivery-longitude><p data-delivery-estimate>Shipping is PHP {{ delivery_rate }}/km. Update the location estimate if you change the address.</p><button class="button secondary small" data-estimate-button type="button">Update shipping estimate</button></div><button class="button secondary small" type="submit">Save collection preference</button></form>{% endif %}
+</article>{% empty %}<p class="muted">No purchase orders yet.</p>{% endfor %}</section>
+
+<section class="card" style="margin-top:22px"><h2>Change rental collection method</h2>{% for rental in rentals %}{% if rental.status != 'Returned' and rental.status != 'Cancelled' %}<article style="padding:14px 0;border-bottom:1px solid #eee8ed"><strong>{{ rental.product.title }}</strong><p class="muted">Current method: {{ rental.get_fulfillment_method_display }}{% if rental.fulfillment_method == 'Delivery' %} · Shipping fee: PHP {{ rental.delivery_fee }}{% endif %}</p><form method="post" action="{% url 'update_rental_collection' rental.id %}" data-delivery-form>{% csrf_token %}<label>Collection method<select name="fulfillment_method" data-delivery-method><option value="Pickup" {% if rental.fulfillment_method == 'Pickup' %}selected{% endif %}>Store pickup</option><option value="Delivery" {% if rental.fulfillment_method == 'Delivery' %}selected{% endif %}>Delivery</option></select></label><div data-delivery-fields {% if rental.fulfillment_method != 'Delivery' %}hidden{% endif %}><label>Delivery address<textarea name="delivery_address" data-delivery-address rows="2">{{ rental.delivery_address }}</textarea></label><input type="hidden" name="delivery_latitude" data-delivery-latitude><input type="hidden" name="delivery_longitude" data-delivery-longitude><p data-delivery-estimate>Shipping is PHP {{ delivery_rate }}/km. Update the location estimate if you change the address.</p><button class="button secondary small" data-estimate-button type="button">Update shipping estimate</button></div><button class="button secondary small" type="submit">Save collection preference</button></form></article>{% endif %}{% empty %}<p class="muted">No rental requests yet.</p>{% endfor %}</section>
+
+<script>
+(() => {
+    const rate = Number('{{ delivery_rate }}');
+    const origin = {lat: Number('{{ origin_latitude }}'), lon: Number('{{ origin_longitude }}')};
+    document.querySelectorAll('[data-delivery-form]').forEach(form => {
+        const method = form.querySelector('[data-delivery-method]');
+        const fields = form.querySelector('[data-delivery-fields]');
+        const address = form.querySelector('[data-delivery-address]');
+        const latitude = form.querySelector('[data-delivery-latitude]');
+        const longitude = form.querySelector('[data-delivery-longitude]');
+        const estimate = form.querySelector('[data-delivery-estimate]');
+        const button = form.querySelector('[data-estimate-button]');
+        function updateEstimate() {
+            if (!navigator.geolocation) { estimate.textContent = 'Location is unavailable in this browser.'; return; }
+            estimate.textContent = 'Getting your location...';
+            navigator.geolocation.getCurrentPosition(({coords}) => {
+                const rad = value => value * Math.PI / 180;
+                const lat1 = rad(origin.lat), lat2 = rad(coords.latitude);
+                const dLat = lat2-lat1, dLon = rad(coords.longitude-origin.lon);
+                const a = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+                const distance = 2 * 6371 * Math.asin(Math.sqrt(a)) * 1.3;
+                latitude.value = coords.latitude; longitude.value = coords.longitude;
+                estimate.textContent = `Estimated shipping: PHP ${(distance*rate).toFixed(2)} (${distance.toFixed(1)} km × PHP ${rate}/km).`;
+            }, () => { estimate.textContent = 'Allow location access to calculate shipping.'; });
+        }
+        method.addEventListener('change', () => {
+            fields.hidden = method.value !== 'Delivery';
+            if (method.value === 'Delivery') updateEstimate();
+            else { latitude.value = ''; longitude.value = ''; }
+        });
+        button.addEventListener('click', updateEstimate);
+        address.addEventListener('input', () => { latitude.value = ''; longitude.value = ''; });
+        form.addEventListener('submit', event => {
+            if (method.value === 'Delivery' && (!address.value.trim() || !latitude.value || !longitude.value)) {
+                event.preventDefault();
+                estimate.textContent = 'Enter the address and update the shipping estimate before saving.';
+            }
+        });
+        if (method.value === 'Delivery') updateEstimate();
+    });
+})();
+</script>
+{% endblock %}

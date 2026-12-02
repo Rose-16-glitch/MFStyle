@@ -1,0 +1,71 @@
+{% extends 'client_base.html' %}
+{% block title %}Catalog | MFStyle{% endblock %}
+{% block content %}
+<style>
+    .image-open{display:block;width:100%;padding:0;border:0;border-radius:9px;background:transparent;cursor:zoom-in}
+    .item-dialog{width:min(920px,94vw);max-height:92vh;padding:22px;border:0;border-radius:16px;box-shadow:0 18px 70px #0005;overflow:auto}
+    .item-dialog::backdrop{background:#17121bcc}
+    .dialog-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr);gap:22px;align-items:start}
+    .dialog-image{width:100%;height:min(72vh,680px);object-fit:contain;background:#f1edf0;border-radius:10px}
+    .dialog-close{float:right;border:0;background:#f3edf1;border-radius:50%;width:38px;height:38px;font-size:22px;cursor:pointer}
+    .design-dialog{width:min(850px,94vw);max-height:92vh;padding:22px;border:0;border-radius:16px;box-shadow:0 18px 70px #0005;overflow:auto}
+    .design-dialog::backdrop{background:#17121bcc}
+    @media(max-width:680px){.dialog-layout{grid-template-columns:1fr}.dialog-image{height:55vh}}
+</style>
+<h1>Catalog</h1>
+<p class="muted">Reserve rental pieces and request a fitting, or add ready-to-wear items to your cash-on-delivery cart. Select an image to view the full item details.</p>
+<button class="button" type="button" id="openDesignRequest" style="margin:8px 0 20px">Request a personalized design</button>
+<dialog class="design-dialog" id="designRequestDialog" aria-labelledby="designRequestTitle">
+    <button class="dialog-close" type="button" id="closeDesignRequest" aria-label="Close request form">&times;</button>
+    <h2 id="designRequestTitle" style="margin:0 48px 8px 0">Request a personalized design</h2>
+    <p class="muted">Upload an image of the design you want, then choose an available date and time to visit for measurements.</p>
+    <form method="post" enctype="multipart/form-data" action="{% url 'custom_design_request' %}">
+        {% csrf_token %}
+        <label for="designImage" style="display:block;font-weight:600;margin-bottom:6px">Design image</label>
+        <input id="designImage" type="file" name="design_image" accept="image/*" required style="display:block;width:100%;margin-bottom:10px">
+        {% include 'appointment_calendar.html' %}
+        <button class="button" id="appointmentSubmit" type="submit" disabled>Send design and fitting request</button>
+    </form>
+</dialog>
+<div class="grid">
+    {% for product in products %}
+    <article class="card">
+        {% if product.image %}
+        <button type="button" class="image-open" data-item-preview data-image="{{ product.image.url }}" data-title="{{ product.title }}" data-category="{{ product.category }}" data-usage="{{ product.usage_category }}" data-sale="{% if product.available_for_sale %}PHP {{ product.price }}{% else %}Not for sale{% endif %}" data-rental="{% if product.available_for_rent %}PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}{% else %}Not for rent{% endif %}" aria-label="View full details for {{ product.title }}">
+            <img class="product-image" src="{{ product.image.url }}" alt="{{ product.title }}">
+        </button>
+        {% endif %}
+        <p class="muted">{{ product.category }}</p><h2>{{ product.title }}</h2><p class="muted">{{ product.usage_category }}</p>
+        {% if product.available_for_sale %}<p>Sale price: <strong>PHP {{ product.price }}</strong></p>{% endif %}
+        {% if product.available_for_rent %}<p>Rental price: <strong>PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</strong></p>{% if product.is_available_for_rent %}<a class="button" href="{% url 'rental_request' product.id %}">Reserve for rental</a>{% else %}<p class="muted">Currently rented{% if product.available_again_date %} · Available again {{ product.available_again_date|date:"M j, Y" }}{% endif %}</p>{% endif %}{% endif %}
+        {% if product.available_for_sale %}<form method="post" action="{% url 'add_to_cart' product.id %}" style="margin-top:9px">{% csrf_token %}<button class="button secondary" type="submit">Add to cart (COD)</button></form>{% endif %}
+    </article>
+    {% empty %}<p>No products are listed at the moment. Please check back soon.</p>{% endfor %}
+</div>
+<dialog class="item-dialog" id="clientItemDialog" aria-labelledby="clientDialogTitle">
+    <button class="dialog-close" type="button" aria-label="Close details">&times;</button>
+    <div class="dialog-layout"><img class="dialog-image" alt=""><div><p class="muted" data-dialog-category></p><h2 id="clientDialogTitle" data-dialog-title></h2><p data-dialog-usage></p><p data-dialog-sale></p><p data-dialog-rental></p></div></div>
+</dialog>
+<script>
+(() => {
+    const designDialog = document.getElementById('designRequestDialog');
+    document.getElementById('openDesignRequest').addEventListener('click', () => designDialog.showModal());
+    document.getElementById('closeDesignRequest').addEventListener('click', () => designDialog.close());
+    designDialog.addEventListener('click', event => { if (event.target === designDialog) designDialog.close(); });
+    const dialog = document.getElementById('clientItemDialog');
+    const image = dialog.querySelector('.dialog-image');
+    const text = key => dialog.querySelector(`[data-dialog-${key}]`);
+    document.querySelectorAll('[data-item-preview]').forEach(button => button.addEventListener('click', () => {
+        image.src = button.dataset.image; image.alt = button.dataset.title;
+        text('title').textContent = button.dataset.title;
+        text('category').textContent = button.dataset.category;
+        text('usage').textContent = button.dataset.usage;
+        text('sale').textContent = `Sale: ${button.dataset.sale}`;
+        text('rental').textContent = `Rental: ${button.dataset.rental}`;
+        dialog.showModal();
+    }));
+    dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+})();
+</script>
+{% endblock %}

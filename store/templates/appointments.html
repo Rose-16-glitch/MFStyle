@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .schedule-card,.appointment-card{background:#fff;border:1px solid #eee;border-radius:12px;padding:20px;margin:16px 0}
+    .schedule-fields{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;align-items:end}
+    .form-input{width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+    .field-label{display:block;font-weight:600;margin-bottom:6px}
+    .btn-pink{background:#FF2A85;color:#fff;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;font-weight:600}
+    .btn-light{background:#f5f1f4;color:#282128;border:0;padding:9px 13px;border-radius:8px;cursor:pointer}
+    .muted{color:#666}
+    .schedule-table{width:100%;border-collapse:collapse;margin-top:14px}
+    .schedule-table th,.schedule-table td{text-align:left;padding:12px;border-bottom:1px solid #eee}
+    .calendar{background:#fff;border:1px solid #e1e5eb;border-radius:18px;overflow:hidden;margin:24px 0}
+    .calendar-toolbar{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #e1e5eb;flex-wrap:wrap}
+    .calendar-toolbar h2{font-weight:500;margin:0 16px 0 4px;min-width:190px}
+    .calendar-toolbar select,.calendar-toolbar button{background:#fff;border:1px solid #dadce0;border-radius:22px;padding:9px 14px;font-size:15px;cursor:pointer}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+    .calendar-grid.day-view{grid-template-columns:minmax(0,1fr)}
+    .calendar-weekday{padding:10px;text-align:center;font-size:12px;color:#5f6368;border-bottom:1px solid #e1e5eb}
+    .calendar-day{min-height:112px;border-right:1px solid #e1e5eb;border-bottom:1px solid #e1e5eb;padding:8px;overflow:hidden}
+    .day-view .calendar-day{min-height:380px}
+    .calendar-day.outside{background:#fafbfc;color:#9aa0a6}
+    .calendar-day.today .day-number{background:#1a73e8;color:#fff;border-radius:50%;}
+    .day-number{display:inline-grid;place-items:center;width:28px;height:28px;margin-bottom:6px;font-size:13px}
+    .calendar-event{display:block;margin:3px 0;padding:4px 7px;border-radius:6px;background:#e8f0fe;color:#174ea6;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+    .calendar-event.availability{background:#e6f4ea;color:#137333;font-weight:600}
+    .calendar-event.cancelled{background:#fce8e6;color:#a50e0e}
+    .calendar-empty{color:#80868b;font-size:13px;padding:10px 2px}
+    @media(max-width:650px){.schedule-fields{grid-template-columns:1fr 1fr}.schedule-fields>div:first-child{grid-column:1/-1}}
+</style>
+
+<h1>Appointment schedule</h1>
+<p class="muted">Add availability for a specific date and time. Clients will see bookable one-hour slots during those hours.</p>
+{% for message in messages %}<p style="padding:12px 15px;background:#e8f6ee;color:#17643a;border-radius:8px">{{ message }}</p>{% endfor %}
+
+<section class="schedule-card">
+    <h2 style="margin-top:0">Add schedule</h2>
+    <p class="muted">Choose a date and the hours you are available. You can add more than one time range to a date.</p>
+    <form method="post" id="scheduleForm">
+        {% csrf_token %}
+        {% for hidden in schedule_form.hidden_fields %}{{ hidden }}{% endfor %}
+        <div class="schedule-fields">
+            {% for field in schedule_form.visible_fields %}
+            <div>
+                <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<small style="display:block;color:#b42318;margin-top:4px">{{ error }}</small>{% endfor %}
+            </div>
+            {% endfor %}
+            <button class="btn-pink" type="submit" id="scheduleSubmit">Save availability</button>
+        </div>
+        {% for error in schedule_form.non_field_errors %}<p style="color:#b42318">{{ error }}</p>{% endfor %}
+    </form>
+
+</section>
+
+<section class="calendar" aria-label="Schedule calendar">
+    <div class="calendar-toolbar">
+        <button type="button" id="todayButton">Today</button>
+        <button type="button" id="previousButton" aria-label="Previous period">‹</button>
+        <button type="button" id="nextButton" aria-label="Next period">›</button>
+        <h2 id="calendarTitle"></h2>
+        <select id="calendarView" aria-label="Calendar view">
+            <option value="day" {% if calendar_view == 'day' %}selected{% endif %}>Day</option>
+            <option value="week" {% if calendar_view == 'week' %}selected{% endif %}>Week</option>
+            <option value="month" {% if calendar_view == 'month' %}selected{% endif %}>Month</option>
+        </select>
+    </div>
+    <div id="calendarWeekdays" class="calendar-grid"></div>
+    <div id="calendarGrid" class="calendar-grid"></div>
+</section>
+{{ calendar_appointments|json_script:"calendar-appointments" }}
+{{ calendar_availability|json_script:"calendar-availability" }}
+
+<section>
+    <h2>Client appointments</h2>
+    {% for app in appointments %}
+        <article class="appointment-card">
+            <strong>{{ app.client.name|default:app.client }}</strong>
+            <div class="muted">{{ app.date|date:"M j, Y" }} at {{ app.time|time:"g:i A" }} · {{ app.service }}</div>
+            <small>Status: {{ app.status }}</small>
+        </article>
+    {% empty %}<p class="muted">No client appointments yet. Your available times will appear on the client booking calendar.</p>{% endfor %}
+</section>
+<script>
+(() => {
+    const selectedDate = new Date('{{ calendar_date }}T12:00:00');
+    let activeDate = selectedDate;
+    let mode = '{{ calendar_view }}';
+    const appointments = JSON.parse(document.getElementById('calendar-appointments').textContent);
+    const availability = JSON.parse(document.getElementById('calendar-availability').textContent);
+    const weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const grid = document.getElementById('calendarGrid');
+    const weekdayHeader = document.getElementById('calendarWeekdays');
+    const title = document.getElementById('calendarTitle');
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+    const displayTime = (time) => {
+        const [h,m] = time.split(':').map(Number);
+        return new Date(2000,0,1,h,m).toLocaleTimeString([], {hour:'numeric',minute:m ? '2-digit' : undefined});
+    };
+    function jump(delta) {
+        const next = dayStart(activeDate);
+        if (mode === 'month') next.setMonth(next.getMonth() + delta, 1);
+        else next.setDate(next.getDate() + delta * (mode === 'week' ? 7 : 1));
+        navigate(next, mode);
+    }
+    function navigate(date, view) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('date', iso(date));
+        url.searchParams.set('view', view);
+        window.location.href = url.toString();
+    }
+    function render() {
+        grid.innerHTML = '';
+        weekdayHeader.innerHTML = '';
+        const firstOfMonth = new Date(activeDate.getFullYear(), activeDate.getMonth(), 1, 12);
+        let dates;
+        if (mode === 'day') {
+            dates = [dayStart(activeDate)];
+            title.textContent = activeDate.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'});
+            grid.classList.add('day-view');
+        } else if (mode === 'week') {
+            const first = dayStart(activeDate);
+            first.setDate(first.getDate() - first.getDay());
+            dates = Array.from({length:7},(_,i)=>{const d=new Date(first);d.setDate(d.getDate()+i);return d;});
+            title.textContent = `${dates[0].toLocaleDateString([], {month:'short',day:'numeric'})} – ${dates[6].toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})}`;
+            grid.classList.remove('day-view');
+        } else {
+            const first = new Date(firstOfMonth); first.setDate(1-first.getDay());
+            const last = new Date(activeDate.getFullYear(),activeDate.getMonth()+1,0,12);
+            const count = Math.ceil((last.getDate() + firstOfMonth.getDay()) / 7) * 7;
+            dates = Array.from({length:count},(_,i)=>{const d=new Date(first);d.setDate(d.getDate()+i);return d;});
+            title.textContent = activeDate.toLocaleDateString([], {month:'long',year:'numeric'});
+            grid.classList.remove('day-view');
+        }
+        if (mode !== 'day') weekdays.forEach((name)=>{const h=document.createElement('div');h.className='calendar-weekday';h.textContent=name;weekdayHeader.appendChild(h);});
+        dates.forEach((date)=>{
+            const key=iso(date), cell=document.createElement('div');
+            cell.className='calendar-day';
+            if(mode==='month' && date.getMonth()!==activeDate.getMonth())cell.classList.add('outside');
+            if(key===iso(new Date()))cell.classList.add('today');
+            const number=document.createElement('div');number.className='day-number';number.textContent=mode==='day'?date.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}):date.getDate();cell.appendChild(number);
+            const hours=availability[key] || [];
+            hours.forEach((entry)=>{const e=document.createElement('button');e.type='button';e.className='calendar-event availability';e.style.width='100%';e.style.border='0';e.style.textAlign='left';e.style.cursor='pointer';e.textContent=`Available · ${displayTime(entry.start)}–${displayTime(entry.end)}`;e.title='Edit this availability';e.addEventListener('click',()=>{document.getElementById('id_date').value=key;document.getElementById('id_start_time').value=entry.start;document.getElementById('id_end_time').value=entry.end;document.getElementById('id_schedule_id').value=entry.id;document.getElementById('scheduleSubmit').textContent='Update availability';document.getElementById('scheduleForm').scrollIntoView({behavior:'smooth',block:'center'});});cell.appendChild(e);});
+            appointments.filter((a)=>a.date===key).forEach((a)=>{const e=document.createElement('div');e.className='calendar-event'+(a.status==='Cancelled'?' cancelled':'');e.textContent=`${displayTime(a.time)} ${a.client} · ${a.service}`;e.title=`${a.client} — ${a.service} (${a.status})`;cell.appendChild(e);});
+            if(mode==='day' && !hours.length && !appointments.some((a)=>a.date===key)){const empty=document.createElement('div');empty.className='calendar-empty';empty.textContent='No scheduled hours or appointments';cell.appendChild(empty);}
+            grid.appendChild(cell);
+        });
+    }
+    document.getElementById('todayButton').addEventListener('click',()=>navigate(new Date(),'{{ calendar_view }}'));
+    document.getElementById('previousButton').addEventListener('click',()=>jump(-1));
+    document.getElementById('nextButton').addEventListener('click',()=>jump(1));
+    document.getElementById('calendarView').addEventListener('change',(e)=>navigate(activeDate,e.target.value));
+    render();
+})();
+</script>
+{% endblock %}
