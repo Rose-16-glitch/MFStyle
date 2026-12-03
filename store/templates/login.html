@@ -184,6 +184,38 @@
             background: #FFFFFF;
         }
 
+        /* Password Eye Toggle Wrapper */
+        .password-wrapper {
+            position: relative;
+            margin: 6px 0 14px 0;
+        }
+
+        .password-wrapper .form-control {
+            margin: 0;
+            padding-right: 42px;
+        }
+
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            padding: 4px;
+            cursor: pointer;
+            color: #666666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        .toggle-password-btn:hover {
+            color: var(--primary);
+            background: rgba(255, 42, 133, 0.08);
+        }
+
         .account-type-choice {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -397,7 +429,20 @@
                         <input type="text" name="username" class="form-control" placeholder="Enter your username" required>
 
                         <label style="font-size: 13px; font-weight: 600;">Password</label>
-                        <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+                        <div class="password-wrapper">
+                            <input type="password" id="login-password" name="password" class="form-control" placeholder="Enter your password" required>
+                            <button type="button" id="toggle-login-password" class="toggle-password-btn" aria-label="Show password" title="Show password">
+                                <svg id="eye-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="eye-closed-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
 
                         <button type="submit" class="btn-pink">Log In</button>
                     </form>
@@ -487,93 +532,3 @@
                     </div>
 
                     <div class="card">
-                        <h3>Selling &amp; Purchase Policies</h3>
-                        <ul class="rules-list">
-                            <li><strong>Inspection Before Purchase:</strong> Customers are encouraged to inspect and fit items thoroughly inside the store before completing payment.</li>
-                            <li><strong>Exchange Policy:</strong> Regular-priced items may be exchanged for a different size/item within <strong>3 days</strong> of purchase, provided tags are intact and unworn.</li>
-                            <li><strong>No Cash Refunds:</strong> All completed sales are final; exchanges or store credits are offered only for valid sizing or factory defect issues.</li>
-                            <li><strong>Sale / Clearance Items:</strong> Discounted, clearance, and custom-altered items are sold "as-is" and are not eligible for return or exchange.</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 5: LOCATION (MAP-STYLE VIEW) & CONTACT -->
-        <div id="tab-location" class="tab-panel">
-            <div class="section-container">
-                <div class="map-wrapper">
-                    <!-- Interactive Google Map -->
-                    <iframe
-                        title="MFStyle Location Map"
-                        width="100%"
-                        height="100%"
-                        style="border: 0;"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                        src="https://maps.google.com/maps?q=MRDA%20Academic%20Center%20Inc%20San%20Isidro%20Calabanga%20Camarines%20Sur&t=&z=17&ie=UTF8&iwloc=&output=embed"
-                        allowfullscreen>
-                    </iframe>
-
-                    <!-- Floating Google Maps Place Card -->
-                    <div class="map-overlay-card">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                            <span class="map-pin-badge">STORE PIN</span>
-                            <span style="font-size: 12px; color: #16a34a; font-weight: 600;">● Open Today</span>
-                        </div>
-
-                        <h3 style="margin: 0 0 6px 0; font-size: 20px; color: #111;">MFStyle Boutique</h3>
-                        <p style="margin: 0 0 12px 0; font-size: 13px; color: #555; line-height: 1.5;">
-                            Zone 2, San Isidro, Calabanga, Camarines Sur, 4405<br>
-                            <strong>Landmark:</strong> In front of MRDA Academic Center Inc.
-                        </p>
-
-                        <hr style="border: none; border-top: 1px solid #eee; margin: 12px 0;">
-
-                        <div style="font-size: 13px; color: #333; line-height: 1.8;">
-                            <div><strong>Email:</strong> <a href="mailto:fhielstyle@gmail.com" style="color: #FF2A85; text-decoration: none;">fhielstyle@gmail.com</a></div>
-                            <div><strong>Phone:</strong> <a href="tel:03543528662" style="color: #FF2A85; text-decoration: none;">03543528662</a></div>
-                            <div><strong>Hours:</strong> Mon–Sat (8:00 AM – 6:00 PM)</div>
-                        </div>
-
-                        <a
-                            href="https://www.google.com/maps/search/?api=1&query=MRDA+Academic+Center+Inc+San+Isidro+Calabanga+Camarines+Sur"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="map-btn">
-                            Open in Google Maps ↗
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer>
-        <p style="margin: 0;">
-            &copy; 2026 MFStyle Boutique — Zone 2, San Isidro, Calabanga, Camarines Sur | fhielstyle@gmail.com | 03543528662
-        </p>
-    </footer>
-
-    <!-- Pure JavaScript Tab Switcher -->
-    <script>
-        function switchTab(tabName, buttonElement) {
-            // Hide all panels
-            const panels = document.querySelectorAll('.tab-panel');
-            panels.forEach(panel => panel.classList.remove('active'));
-
-            // Remove active class from all nav buttons
-            const buttons = document.querySelectorAll('.nav-btn');
-            buttons.forEach(btn => btn.classList.remove('active'));
-
-            // Show selected panel and highlight button
-            document.getElementById('tab-' + tabName).classList.add('active');
-            if (buttonElement) {
-                buttonElement.classList.add('active');
-            }
-        }
-    </script>
-
-</body>
-</html>
