@@ -348,88 +348,116 @@ def appointment_request_view(request):
 
 @customer_required
 def rental_request_view(request, product_id):
-    client = get_object_or_404(Client, user=request.user)
-    product = get_object_or_404(Product, pk=product_id, is_active=True)
-    if not product.is_available_for_rent:
-        messages.error(request, 'This item is not currently available for rental.')
-        return redirect('client_catalog')
-    form_error = None
-    if request.method == 'POST':
-        try:
-            date = parse_date(request.POST.get('date', ''))
-            time = parse_time(request.POST.get('time', ''))
-        except ValueError:
-            date = time = None
-        fulfillment_method = request.POST.get('fulfillment_method', 'Pickup')
-        fulfillment_date = parse_date(request.POST.get('fulfillment_date', ''))
-        fulfillment_time = parse_time(request.POST.get('fulfillment_time', ''))
-        event_date = parse_date(request.POST.get('event_date', ''))
-        use_condition = request.POST.get('use_condition', '')
-        delivery_address = request.POST.get('delivery_address', '').strip() if fulfillment_method == 'Delivery' else ''
-        delivery_fee = Decimal('0.00')
-        delivery_coordinates_valid = True
-        if fulfillment_method == 'Delivery':
+    try:
+        client = get_object_or_404(Client, user=request.user)
+        product = get_object_or_404(Product, pk=product_id, is_active=True)
+        if not product.is_available_for_rent:
+            messages.error(request, 'This item is not currently available for rental.')
+            return redirect('client_catalog')
+
+        form_error = None
+        if request.method == 'POST':
             try:
-                latitude = Decimal(request.POST.get('delivery_latitude', ''))
-                longitude = Decimal(request.POST.get('delivery_longitude', ''))
-                if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
-                    raise ValueError
-                _, delivery_fee = calculate_delivery_fee(latitude, longitude)
-            except (ValueError, ArithmeticError):
-                delivery_coordinates_valid = False
-        if not date or not time:
-            form_error = 'Choose a fitting date and time.'
-        elif not event_date or use_condition not in ('First use', 'Already used'):
-            form_error = 'Choose whether you want a first-use or already-used garment and enter the date you need it.'
-        elif (
-            (use_condition == 'First use' and event_date < add_calendar_months(timezone.localdate(), 3))
-            or (use_condition == 'Already used' and event_date < timezone.localdate() + timedelta(days=7))
-        ):
-            lead_time = 'at least 3 months' if use_condition == 'First use' else 'at least 1 week'
-            form_error = f'{use_condition} rentals must be reserved {lead_time} before the event date. Please choose a later date.'
-        elif not fulfillment_date or not fulfillment_time or fulfillment_date < timezone.localdate():
-            form_error = 'Choose a valid pickup or delivery date and time.'
-        elif time not in available_appointment_times(date):
-            form_error = 'That fitting slot is unavailable. Choose another date and time.'
-        elif fulfillment_method not in ('Pickup', 'Delivery'):
-            form_error = 'Choose store pickup or delivery.'
-        elif fulfillment_method == 'Delivery' and not delivery_address:
-            form_error = 'Enter the delivery address.'
-        elif fulfillment_method == 'Delivery' and not delivery_coordinates_valid:
-            form_error = 'Allow location access to calculate the PHP 20 per km delivery fee.'
-        else:
-            try:
-                with transaction.atomic():
-                    appointment = Appointment.objects.create(
-                        client=client, service=f'Fitting / measurement for {product.title}', date=date, time=time,
-                    )
-                    Rental.objects.create(
-                        client=client, product=product, fitting_appointment=appointment,
-                        price=product.rental_price if product.rental_price is not None else product.price,
-                        fulfillment_method=fulfillment_method, delivery_address=delivery_address,
-                        delivery_fee=delivery_fee,
-                        pickup_date=fulfillment_date, fulfillment_time=fulfillment_time,
-                        event_date=event_date, use_condition=use_condition,
-                        status='Requested',
-                    )
-                owner_message = f'{client.name} requested {use_condition.lower()} rental of {product.title} for {event_date:%b} {event_date.day}; fitting {date:%b} {date.day} at {time:%I:%M %p}, and {fulfillment_method.lower()} {fulfillment_date:%b} {fulfillment_date.day} at {fulfillment_time:%I:%M %p}.'
-                if fulfillment_method == 'Delivery':
-                    owner_message += f' Estimated delivery fee: PHP {delivery_fee}.'
-                notify_owner(owner_message, reverse('rentals'))
-                messages.success(request, 'Your rental and fitting request was sent. The boutique will confirm the schedule.')
-                return redirect('client_account')
-            except Exception as e:
-                form_error = f'Save error: {e}'
+                date = parse_date(request.POST.get('date', ''))
+                time = parse_time(request.POST.get('time', ''))
+            except ValueError:
+                date = time = None
+
+            fulfillment_method = request.POST.get('fulfillment_method', 'Pickup')
+            fulfillment_date = parse_date(request.POST.get('fulfillment_date', ''))
+            fulfillment_time = parse_time(request.POST.get('fulfillment_time', ''))
+            event_date = parse_date(request.POST.get('event_date', ''))
+            use_condition = request.POST.get('use_condition', '')
+            delivery_address = request.POST.get('delivery_address', '').strip() if fulfillment_method == 'Delivery' else ''
+            delivery_fee = Decimal('0.00')
+            delivery_coordinates_valid = True
+
+            if fulfillment_method == 'Delivery':
+                try:
+                    latitude = Decimal(request.POST.get('delivery_latitude', ''))
+                    longitude = Decimal(request.POST.get('delivery_longitude', ''))
+                    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+                        raise ValueError
+                    _, delivery_fee = calculate_delivery_fee(latitude, longitude)
+                except (ValueError, ArithmeticError):
+                    delivery_coordinates_valid = False
+
+            today = timezone.localdate()
+            min_event_date = today + timedelta(days=90 if use_condition == 'First use' else 7)
+
+            if fulfillment_method not in {'Pickup', 'Delivery'}:
+                form_error = 'Please choose Pickup or Delivery for the rental.'
+            elif use_condition not in {'First use', 'Already used'}:
+                form_error = 'Please choose whether the garment request is First use or Already used.'
+            elif not event_date or event_date < min_event_date:
+                form_error = (
+                    'First use rentals must be reserved at least 3 months before the event date.'
+                    if use_condition == 'First use'
+                    else 'Already used rentals must be reserved at least 1 week before the event date.'
+                )
+            elif not fulfillment_date or fulfillment_date < today or not fulfillment_time:
+                form_error = 'Please choose a valid pickup or delivery date and time.'
+            elif fulfillment_method == 'Delivery' and (not delivery_address or not delivery_coordinates_valid):
+                form_error = 'Please enter a delivery address and allow location access to calculate shipping.'
+            elif not date or not time or date < today:
+                form_error = 'Please choose an available fitting date and time.'
+            else:
+                available_times = [slot['value'] for slot in available_appointment_times(date) if slot['available']]
+                if time.strftime('%H:%M') not in available_times:
+                    form_error = 'That fitting time is no longer available. Please choose another time.'
+                else:
+                    try:
+                        with transaction.atomic():
+                            appointment = Appointment.objects.create(
+                                client=client,
+                                service='Fitting',
+                                date=date,
+                                time=time,
+                                notes=f'Fitting for rental: {product.title} ({use_condition}, needed {event_date})',
+                                status='Pending',
+                            )
+                            Rental.objects.create(
+                                client=client,
+                                product=product,
+                                fitting_appointment=appointment,
+                                price=product.rental_price or product.price,
+                                fulfillment_method=fulfillment_method,
+                                delivery_address=delivery_address,
+                                delivery_fee=delivery_fee,
+                                pickup_date=fulfillment_date,
+                                fulfillment_time=fulfillment_time,
+                                event_date=event_date,
+                                use_condition=use_condition,
+                                status='Pending',
+                            )
+                        try:
+                            notify_owner(
+                                f'{client.name} requested to rent "{product.title}" ({use_condition}, {fulfillment_method} on {fulfillment_date:%b %d, %Y} at {fulfillment_time:%I:%M %p}, event {event_date:%b %d, %Y}) with a fitting on {date:%b %d, %Y} at {time:%I:%M %p}.',
+                                reverse('rentals'),
+                            )
+                        except Exception:
+                            pass
+                        messages.success(request, 'Rental and fitting request sent. Track status updates from your account.')
+                        return redirect('client_account')
+                    except Exception as db_exc:
+                        form_error = f'Database save error: {db_exc}'
+
         if form_error:
             messages.error(request, form_error)
-    return render(request, 'rental_request.html', {
-        'product': product, 'delivery_address': client.address,
-        'delivery_rate': settings.DELIVERY_FEE_PER_KM,
-        'origin_latitude': settings.BOUTIQUE_DELIVERY_LATITUDE,
-        'origin_longitude': settings.BOUTIQUE_DELIVERY_LONGITUDE,
-        'form_error': form_error,
-    })
 
+        return render(request, 'rental_request.html', {
+            'client': client,
+            'product': product,
+            'delivery_address': client.address,
+            'delivery_rate': settings.DELIVERY_FEE_PER_KM,
+            'origin_latitude': settings.BOUTIQUE_DELIVERY_LATITUDE,
+            'origin_longitude': settings.BOUTIQUE_DELIVERY_LONGITUDE,
+            'form_error': form_error,
+        })
+    except Exception as view_exc:
+        import traceback
+        from django.http import HttpResponse
+        return HttpResponse(f'<pre>View Error:\n{traceback.format_exc()}</pre>', status=500)
 
 @customer_required
 @require_POST
