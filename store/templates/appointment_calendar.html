@@ -1,190 +1,210 @@
-{% extends 'client_base.html' %}
-{% block title %}Reserve {{ product.title }} | MFStyle{% endblock %}
-{% block content %}
-<section class="card" style="max-width:760px">
-    <h1>Request a rental</h1>
-    <h2>{{ product.title }}</h2>
-    <p>Rental amount: <strong>PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</strong></p>
-    <p class="muted">Choose a date and open fitting time. The boutique will confirm your fitting and schedule.</p>
+<style>
+    .appointment-calendar{margin:20px 0 16px;border:1px solid #eee8ed;border-radius:12px;padding:16px;background:#fff}
+    .calendar-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+    .calendar-heading button{border:1px solid #ddd4dc;border-radius:7px;background:#fff;color:#25212a;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px}
+    .calendar-heading button:hover:not(:disabled){border-color:#ff2a85;color:#ff2a85;background:#fff5f9}
+    .calendar-heading button:disabled{opacity:.45;cursor:not-allowed}
+    .calendar-week,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(32px,1fr));gap:6px;text-align:center}
+    .calendar-week{color:#706b73;font-size:12px;font-weight:700;margin-bottom:6px}
+    .calendar-week span{padding:5px 0}
+    .calendar-day{min-height:39px;border:1px solid #e6e0e5;border-radius:7px;background:white;color:#25212a;cursor:pointer;font:inherit}
+    .calendar-day:hover:not(:disabled){border-color:#2778d4}
+    .calendar-day.available{background:#198754;border-color:#198754;color:white}
+    .calendar-day.unavailable{background:#d9534f;border-color:#d9534f;color:white;cursor:not-allowed}
+    .calendar-day.past{background:#f1eff1;color:#aaa;cursor:not-allowed}
+    .calendar-day.selected{background:#2778d4;border-color:#2778d4;color:white}
+    .calendar-legend{display:flex;gap:18px;flex-wrap:wrap;color:#706b73;font-size:13px;margin-top:12px}
+    .legend-dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+    .times-title{font-weight:700;margin:17px 0 9px}
+    .available-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+    .time-slot{padding:9px 6px;border:1px solid #d9e2ee;border-radius:7px;background:#f5f9ff;color:#245f9d;cursor:pointer;font:inherit}
+    .time-slot.selected{background:#2778d4;border-color:#2778d4;color:white}
+    .time-slot.unavailable{background:#d9534f;border-color:#d9534f;color:white;cursor:not-allowed;opacity:1}
+    .calendar-help{font-size:13px;color:#706b73;margin:10px 0 0}
+</style>
 
-    {% if messages %}
-    <div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#fef3f2;border:1px solid #fecdca;color:#b42318;font-weight:600;">
-        {% for message in messages %}
-            <div>{{ message }}</div>
-        {% endfor %}
+<div class="appointment-calendar" data-appointment-calendar>
+    <input type="hidden" name="date" data-selected-date>
+    <input type="hidden" name="time" data-selected-time>
+    <div class="calendar-heading">
+        <button type="button" data-prev-month aria-label="Previous month">&lsaquo; Previous</button>
+        <strong data-month-label>Loading...</strong>
+        <button type="button" data-next-month aria-label="Next month">Next &rsaquo;</button>
     </div>
-    {% endif %}
-
-    <form method="post" action="{{ request.path }}" id="rentalRequestForm" novalidate>
-        {% csrf_token %}
-        <label for="useCondition">Garment request</label>
-        <select id="useCondition" name="use_condition" required>
-            <option value="">Choose garment condition</option>
-            <option value="First use">First use - reserve at least 3 months before your event</option>
-            <option value="Already used">Already used - reserve at least 1 week before your event</option>
-        </select>
-
-        <label for="eventDate">Date you need the garment</label>
-        <input id="eventDate" name="event_date" type="date" min="{% now 'Y-m-d' %}" required>
-        <small id="eventDateHint" class="muted" style="display:block;margin:-6px 0 12px;"></small>
-
-        <h3>How would you like to receive the rental?</h3>
-        <label style="margin-right:18px"><input type="radio" name="fulfillment_method" value="Pickup" checked> Store pickup</label>
-        <label><input type="radio" name="fulfillment_method" value="Delivery"> Delivery</label>
-
-        <div style="margin:14px 0">
-            <label for="fulfillmentDate">Preferred pickup or delivery date</label>
-            <input id="fulfillmentDate" name="fulfillment_date" type="date" min="{% now 'Y-m-d' %}" required>
-            <label for="fulfillmentTime">Preferred time</label>
-            <input id="fulfillmentTime" name="fulfillment_time" type="time" required>
-        </div>
-
-        <div id="rentalDeliveryFields" hidden style="margin:14px 0;padding:14px;background:#f8f6f7;border-radius:10px">
-            <p class="muted">Estimated shipping is PHP {{ delivery_rate }} per km from the boutique to your current location. The boutique can confirm or adjust the final fee. You can change pickup or delivery later from your account.</p>
-            <label for="deliveryAddress">Delivery address</label>
-            <textarea id="deliveryAddress" name="delivery_address" rows="3" style="display:block;width:100%;margin:6px 0 10px">{{ delivery_address }}</textarea>
-            <p id="deliveryEstimate" aria-live="polite">Choose Delivery to calculate the shipping estimate.</p>
-            <input type="hidden" name="delivery_latitude" id="deliveryLatitude">
-            <input type="hidden" name="delivery_longitude" id="deliveryLongitude">
-        </div>
-
-        {% include 'appointment_calendar.html' %}
-
-        <p id="rentalFormError" style="color:#b42318;font-weight:600;margin:10px 0;" role="alert">{{ form_error|default:'' }}</p>
-        <button class="button" id="appointmentSubmit" type="button" disabled>Send rental and fitting request</button>
-    </form>
-</section>
+    <div class="calendar-week"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+    <div class="calendar-days" data-calendar-days aria-label="Choose an appointment date"></div>
+    <div class="calendar-legend">
+        <span><i class="legend-dot" style="background:#198754"></i>Available</span>
+        <span><i class="legend-dot" style="background:#d9534f"></i>Unavailable / fully booked</span>
+        <span><i class="legend-dot" style="background:#f1eff1"></i>Past date</span>
+        <span><i class="legend-dot" style="background:#2778d4"></i>Selected</span>
+    </div>
+    <p class="calendar-help" data-calendar-help>Choose a date to see the owner's available times.</p>
+    <div class="times-title" data-times-title hidden></div>
+    <div class="available-times" data-available-times></div>
+</div>
 
 <script>
 (() => {
-    const fields = document.getElementById('rentalDeliveryFields');
-    const choices = document.querySelectorAll('input[name="fulfillment_method"]');
-    const form = document.getElementById('rentalRequestForm');
-    const estimate = document.getElementById('deliveryEstimate');
-    const latitude = document.getElementById('deliveryLatitude');
-    const longitude = document.getElementById('deliveryLongitude');
-    const useCondition = document.getElementById('useCondition');
-    const eventDate = document.getElementById('eventDate');
-    const eventDateHint = document.getElementById('eventDateHint');
-    const fulfillmentDate = document.getElementById('fulfillmentDate');
-    const fulfillmentTime = document.getElementById('fulfillmentTime');
-    const errorBox = document.getElementById('rentalFormError');
-    const submitBtn = document.getElementById('appointmentSubmit');
-    const rate = Number('{{ delivery_rate }}');
-    const origin = {lat: Number('{{ origin_latitude }}'), lon: Number('{{ origin_longitude }}')};
+    const availabilityUrl = "{% url 'appointment_availability' %}";
 
-    const formatIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    document.querySelectorAll('[data-appointment-calendar]').forEach((root) => {
+        if (root.dataset.calendarInit === '1') return;
+        root.dataset.calendarInit = '1';
 
-    function updateMinEventDate() {
-        const minDate = new Date();
-        minDate.setHours(0, 0, 0, 0);
-        if (useCondition.value === 'First use') {
-            minDate.setMonth(minDate.getMonth() + 3);
-            eventDate.min = formatIso(minDate);
-            eventDateHint.textContent = `Earliest allowed event date for First use: ${minDate.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}`;
-        } else if (useCondition.value === 'Already used') {
-            minDate.setDate(minDate.getDate() + 7);
-            eventDate.min = formatIso(minDate);
-            eventDateHint.textContent = `Earliest allowed event date for Already used: ${minDate.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}`;
-        } else {
-            eventDate.min = formatIso(minDate);
-            eventDateHint.textContent = '';
-        }
-    }
+        const form = root.closest('form');
+        const daysElement = root.querySelector('[data-calendar-days]');
+        const monthLabel = root.querySelector('[data-month-label]');
+        const dateField = root.querySelector('[data-selected-date]');
+        const timeField = root.querySelector('[data-selected-time]');
+        const timesElement = root.querySelector('[data-available-times]');
+        const timesTitle = root.querySelector('[data-times-title]');
+        const help = root.querySelector('[data-calendar-help]');
+        const prevBtn = root.querySelector('[data-prev-month]');
+        const nextBtn = root.querySelector('[data-next-month]');
+        const submit = form ? form.querySelector('#appointmentSubmit, [type="submit"]') : null;
+        const service = form ? form.querySelector('[name="service"]') : null;
 
-    useCondition.addEventListener('change', updateMinEventDate);
-    updateMinEventDate();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let shownMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        let selectedDate = '';
+        let selectedTime = '';
 
-    function estimateShipping() {
-        if (!navigator.geolocation) { estimate.textContent = 'Location is unavailable in this browser.'; return; }
-        estimate.textContent = 'Getting your location...';
-        navigator.geolocation.getCurrentPosition(({coords}) => {
-            const rad = value => value * Math.PI / 180;
-            const lat1 = rad(origin.lat), lat2 = rad(coords.latitude);
-            const dLat = lat2 - lat1, dLon = rad(coords.longitude - origin.lon);
-            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-            const distance = 2 * 6371 * Math.asin(Math.sqrt(a)) * 1.3;
-            latitude.value = coords.latitude;
-            longitude.value = coords.longitude;
-            estimate.textContent = `Estimated shipping: PHP ${(distance * rate).toFixed(2)} (${distance.toFixed(1)} km at PHP ${rate}/km).`;
-        }, () => {
-            estimate.textContent = 'Allow location access to calculate the shipping fee.';
-        });
-    }
+        const isoDate = (year, month, day) =>
+            `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const monthKey = () =>
+            `${shownMonth.getFullYear()}-${String(shownMonth.getMonth() + 1).padStart(2, '0')}`;
 
-    choices.forEach(choice => choice.addEventListener('change', () => {
-        fields.hidden = choice.value !== 'Delivery' || !choice.checked;
-        if (choice.value === 'Delivery' && choice.checked) estimateShipping();
-    }));
+        const updateSubmit = () => {
+            if (submit) {
+                submit.disabled = !(dateField.value && timeField.value && (!service || service.value));
+            }
+        };
 
-    async function handleRentalSubmit() {
-        errorBox.textContent = '';
-        const selectedFittingDate = form.querySelector('[data-selected-date]')?.value;
-        const selectedFittingTime = form.querySelector('[data-selected-time]')?.value;
-
-        if (!useCondition.value) {
-            errorBox.textContent = 'Please choose the garment condition (First use or Already used).';
-            useCondition.scrollIntoView({behavior: 'smooth', block: 'center'});
-            return;
-        }
-        if (!eventDate.value || (eventDate.min && eventDate.value < eventDate.min)) {
-            errorBox.textContent = useCondition.value === 'First use'
-                ? 'First use rentals must be reserved at least 3 months before the event date.'
-                : 'Already used rentals must be reserved at least 1 week before the event date.';
-            eventDate.scrollIntoView({behavior: 'smooth', block: 'center'});
-            return;
-        }
-        if (!fulfillmentDate.value || !fulfillmentTime.value) {
-            errorBox.textContent = 'Please choose your preferred pickup or delivery date and time.';
-            (!fulfillmentDate.value ? fulfillmentDate : fulfillmentTime).scrollIntoView({behavior: 'smooth', block: 'center'});
-            return;
-        }
-        if (!selectedFittingDate || !selectedFittingTime) {
-            errorBox.textContent = 'Please select an available fitting date and time from the calendar.';
-            return;
-        }
-        if (document.querySelector('input[name="fulfillment_method"]:checked').value === 'Delivery'
-            && (!document.getElementById('deliveryAddress').value.trim() || !latitude.value || !longitude.value)) {
-            errorBox.textContent = 'Enter the delivery address and allow location access to calculate shipping.';
-            return;
-        }
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Sending request...';
-
-        try {
-            const response = await fetch(window.location.href, {
-                method: 'POST',
-                body: new FormData(form),
-                credentials: 'same-origin'
+        async function fetchAvailability(params) {
+            const query = new URLSearchParams(params);
+            const response = await fetch(`${availabilityUrl}?${query}`, {
+                credentials: 'same-origin',
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
             });
-            if (response.redirected) {
-                window.location.href = response.url;
-                return;
-            }
-            const html = await response.text();
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            const serverErr = doc.getElementById('rentalFormError')?.textContent?.trim();
-            if (serverErr) {
-                errorBox.textContent = serverErr;
-            } else if (response.status === 403) {
-                errorBox.textContent = 'Security token expired (403). Please refresh the page and try again.';
-            } else {
-                errorBox.textContent = `Server returned status ${response.status}. Please check your inputs and try again.`;
-            }
-        } catch (err) {
-            errorBox.textContent = `Network error: ${err.message}`;
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Send rental and fitting request';
+            if (!response.ok) throw new Error('Could not load appointment availability.');
+            return response.json();
         }
-    }
 
-    submitBtn.addEventListener('click', handleRentalSubmit);
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        handleRentalSubmit();
+        function drawCalendar(states) {
+            daysElement.replaceChildren();
+            monthLabel.textContent = shownMonth.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
+            const offset = new Date(shownMonth.getFullYear(), shownMonth.getMonth(), 1).getDay();
+            for (let i = 0; i < offset; i++) daysElement.append(document.createElement('span'));
+            const count = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 0).getDate();
+            for (let day = 1; day <= count; day++) {
+                const key = isoDate(shownMonth.getFullYear(), shownMonth.getMonth(), day);
+                const state = (states && states[key]) || 'unavailable';
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = day;
+                button.className = 'calendar-day';
+                if (state === 'past') {
+                    button.classList.add('past');
+                    button.disabled = true;
+                    button.title = 'This day has passed';
+                } else if (state === 'unavailable') {
+                    button.classList.add('unavailable');
+                    button.disabled = true;
+                    button.title = 'No appointment times are available';
+                } else if (state === 'available') {
+                    button.classList.add('available');
+                    button.title = 'Appointment times are available';
+                }
+                if (key === selectedDate) button.classList.add('selected');
+                if (state === 'available') button.addEventListener('click', () => chooseDate(key));
+                daysElement.append(button);
+            }
+            const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            prevBtn.disabled = shownMonth <= currentMonth;
+        }
+
+        async function loadMonth() {
+            monthLabel.textContent = shownMonth.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
+            try {
+                const data = await fetchAvailability({month: monthKey()});
+                drawCalendar(data.days);
+            } catch (error) {
+                drawCalendar({});
+                help.textContent = error.message;
+            }
+        }
+
+        async function chooseDate(value) {
+            selectedDate = value;
+            selectedTime = '';
+            dateField.value = value;
+            timeField.value = '';
+            timesElement.replaceChildren();
+            timesTitle.hidden = false;
+            const parsed = new Date(`${value}T00:00:00`);
+            timesTitle.textContent = `Available times for ${parsed.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})}`;
+            help.textContent = 'Loading available times...';
+            updateSubmit();
+            await loadMonth();
+            try {
+                const data = await fetchAvailability({date: value});
+                if (!data.times || !data.times.length) {
+                    help.textContent = 'The owner has no scheduled appointment hours for this date.';
+                    return;
+                }
+                help.textContent = data.times.some(slot => slot.available)
+                    ? 'Red times are unavailable. Select one of the open times.'
+                    : 'All scheduled times are unavailable. Choose another date.';
+                data.times.forEach(slot => {
+                    const slotVal = slot.value;
+                    const [hour, minute] = slotVal.split(':').map(Number);
+                    const label = new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = slot.available ? 'time-slot' : 'time-slot unavailable';
+                    button.textContent = slot.available ? label : `${label} - Unavailable`;
+                    button.disabled = !slot.available;
+                    if (slot.available) {
+                        button.addEventListener('click', () => {
+                            selectedTime = slotVal;
+                            timeField.value = slotVal;
+                            timesElement.querySelectorAll('.time-slot').forEach(btn => btn.classList.remove('selected'));
+                            button.classList.add('selected');
+                            updateSubmit();
+                        });
+                    }
+                    timesElement.append(button);
+                });
+            } catch (error) {
+                help.textContent = error.message;
+            }
+        }
+
+        function changeMonth(offset) {
+            shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + offset, 1);
+            selectedDate = '';
+            selectedTime = '';
+            dateField.value = '';
+            timeField.value = '';
+            timesElement.replaceChildren();
+            timesTitle.hidden = true;
+            help.textContent = "Choose a date to see the owner's available times.";
+            updateSubmit();
+            loadMonth();
+        }
+
+        prevBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            changeMonth(-1);
+        });
+        nextBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            changeMonth(1);
+        });
+        if (service) service.addEventListener('change', updateSubmit);
+        loadMonth();
     });
 })();
 </script>
-{% endblock %}
