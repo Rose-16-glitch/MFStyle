@@ -15,7 +15,7 @@
     </div>
     {% endif %}
 
-    <form method="post" action="" id="rentalRequestForm" novalidate>
+    <form method="post" action="{{ request.path }}" id="rentalRequestForm" novalidate>
         {% csrf_token %}
         <label for="useCondition">Garment request</label>
         <select id="useCondition" name="use_condition" required>
@@ -154,7 +154,10 @@
             return;
         }
 
+        event.preventDefault();
+        submitBtn.disabled = true;
         submitBtn.textContent = 'Sending request...';
+        HTMLFormElement.prototype.submit.call(form);
     });
 })();
 </script>
