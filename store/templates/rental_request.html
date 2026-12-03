@@ -25,7 +25,7 @@
         </select>
 
         <label for="eventDate">Date you need the garment</label>
-        <input id="eventDate" name="event_date" type="date" min="{% now 'Y-m-d' %}" required>
+        <input id="eventDate" name="event_date" type="date" required>
         <small id="eventDateHint" class="muted" style="display:block;margin:-6px 0 12px;"></small>
 
         <h3>How would you like to receive the rental?</h3>
@@ -34,7 +34,7 @@
 
         <div style="margin:14px 0">
             <label for="fulfillmentDate">Preferred pickup or delivery date</label>
-            <input id="fulfillmentDate" name="fulfillment_date" type="date" min="{% now 'Y-m-d' %}" required>
+            <input id="fulfillmentDate" name="fulfillment_date" type="date" required>
             <label for="fulfillmentTime">Preferred time</label>
             <input id="fulfillmentTime" name="fulfillment_time" type="time" required>
         </div>
