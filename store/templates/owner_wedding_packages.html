@@ -1,18 +1,215 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Wedding package brochure</h1>
-<p>Add packages clients can browse by color, complete with sample photos and package specifications.</p>
-<section class="card" style="max-width:800px;margin:20px 0">
-<h2>Add a wedding package</h2>
-<form method="post" enctype="multipart/form-data">{% csrf_token %}
-{% for field in form %}<label style="display:block;margin-top:10px">{{ field.label }}{{ field }}{% for error in field.errors %}<small style="color:#b42318">{{ error }}</small>{% endfor %}</label>{% endfor %}
-<label style="display:block;margin-top:10px">Sample images <input class="form-input" type="file" name="images" accept="image/*" multiple></label>
-<button class="button" type="submit">Add package</button></form></section>
+<style>
+    .package-dialog {
+        width: min(760px, 94vw);
+        max-height: 90vh;
+        padding: 24px;
+        border: 0;
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 18px 70px rgba(0, 0, 0, 0.35);
+        overflow-y: auto;
+    }
+    .package-dialog::backdrop {
+        background: rgba(23, 18, 27, 0.65);
+    }
+    .package-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #eee8ed;
+    }
+    .package-dialog-close {
+        border: 0;
+        background: #f3edf1;
+        color: #25212a;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+    }
+    .package-dialog-close:hover {
+        background: #fbe3ef;
+        color: #ff2a85;
+    }
+    .package-form-field {
+        display: block;
+        margin-top: 12px;
+        font-weight: 600;
+    }
+    .package-form-field input:not([type="checkbox"]),
+    .package-form-field textarea,
+    .package-form-field select {
+        display: block;
+        width: 100%;
+        padding: 10px 12px;
+        margin-top: 6px;
+        border: 1px solid #ddd4dc;
+        border-radius: 8px;
+        font: inherit;
+        box-sizing: border-box;
+    }
+    .package-form-field input[type="checkbox"] {
+        margin-left: 8px;
+        accent-color: #ff2a85;
+        transform: scale(1.1);
+    }
+    .package-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 16px;
+        align-items: start;
+        margin-top: 12px;
+    }
+    .package-grid figure {
+        margin: 0;
+    }
+    .package-grid .product-image {
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+        display: block;
+    }
+</style>
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+    <div>
+        <h1 style="margin:0 0 6px 0;">Wedding package brochure</h1>
+        <p style="margin:0;color:#666;">Add packages clients can browse by color, complete with sample photos and package specifications.</p>
+    </div>
+    <button class="button" type="button" id="openAddPackageBtn">+ Add wedding package</button>
+</div>
+
+<!-- Pop-up Modal Form for Adding a Wedding Package -->
+<dialog class="package-dialog" id="addPackageDialog" aria-labelledby="addPackageTitle">
+    <div class="package-dialog-header">
+        <h2 id="addPackageTitle" style="margin:0;">Add a wedding package</h2>
+        <button class="package-dialog-close" type="button" id="closeAddPackageBtn" aria-label="Close form">&times;</button>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+            <label class="package-form-field">
+                {{ field.label }}
+                {{ field }}
+                {% for error in field.errors %}
+                    <small style="display:block;color:#b42318;margin-top:4px;">{{ error }}</small>
+                {% endfor %}
+            </label>
+        {% endfor %}
+        <label class="package-form-field">
+            Sample images
+            <input class="form-input" type="file" name="images" accept="image/*" multiple>
+        </label>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;">
+            <button class="button secondary" type="button" id="cancelAddPackageBtn">Cancel</button>
+            <button class="button" type="submit">Add package</button>
+        </div>
+    </form>
+</dialog>
+
 <h2>Published packages</h2>
-{% for package in packages %}<section class="card" style="margin:14px 0"><h3>{{ package.name }} · {{ package.color }} · PHP {{ package.price }}</h3><p>{{ package.description }}</p><div class="grid">{% for sample in package.images.all %}<figure><img class="product-image" src="{{ sample.image.url }}" alt="{{ sample.caption|default:package.name }}">{% if sample.caption %}<figcaption>{{ sample.caption }}</figcaption>{% endif %}</figure>{% endfor %}</div>
-<details style="margin-top:15px"><summary class="button secondary">Edit package and add samples</summary><form method="post" enctype="multipart/form-data" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="package_id" value="{{ package.id }}">{% for field in form %}<label style="display:block;margin-top:10px">{{ field.label }}{% if field.name == 'name' %}<input class="form-input" name="name" value="{{ package.name }}" maxlength="150" required>{% elif field.name == 'color' %}<input class="form-input" name="color" value="{{ package.color }}" maxlength="60" required>{% elif field.name == 'description' %}<textarea class="form-input" name="description" rows="3">{{ package.description }}</textarea>{% elif field.name == 'gown_style' %}<textarea class="form-input" name="gown_style" rows="3">{{ package.gown_style }}</textarea>{% elif field.name == 'inclusions' %}<textarea class="form-input" name="inclusions" rows="4" required>{{ package.inclusions }}</textarea>{% elif field.name == 'specifications' %}<textarea class="form-input" name="specifications" rows="4">{{ package.specifications }}</textarea>{% elif field.name == 'price' %}<input class="form-input" type="number" min="0" step="0.01" name="price" value="{{ package.price }}" required>{% elif field.name == 'is_active' %}<input type="checkbox" name="is_active" {% if package.is_active %}checked{% endif %}> Available to clients{% endif %}</label>{% endfor %}<label>Additional sample images<input class="form-input" type="file" name="images" accept="image/*" multiple></label><button class="button" type="submit">Save changes</button></form></details>
-<form method="post" action="{% url 'wedding_package_delete' package.id %}" onsubmit="return confirm('Delete this package and its sample images?')" style="margin-top:12px">{% csrf_token %}<button class="button secondary" type="submit">Delete package</button></form>
-</section>{% empty %}<p>No packages yet. Add one above.</p>{% endfor %}
-<h2>Client reservations</h2>{% for reservation in reservations %}<section class="card" style="margin:12px 0"><strong>{{ reservation.client.name }} · {{ reservation.package.name }} ({{ reservation.package.color }})</strong><p>Wedding date: {{ reservation.event_date|date:"M j, Y" }} · Status: {{ reservation.status }}</p>{% if reservation.appointment %}<p>Consultation: {{ reservation.appointment.date|date:"M j, Y" }} at {{ reservation.appointment.time|time:"g:i A" }} · {{ reservation.appointment.status }}</p>{% endif %}{% if reservation.notes %}<p>Request: {{ reservation.notes }}</p>{% endif %}</section>{% empty %}<p>No reservations yet.</p>{% endfor %}
+{% for package in packages %}
+<section class="card" style="margin:14px 0">
+    <h3>{{ package.name }} · {{ package.color }} · PHP {{ package.price }}</h3>
+    <p>{{ package.description }}</p>
+    <div class="package-grid">
+        {% for sample in package.images.all %}
+        <figure>
+            <img class="product-image" src="{{ sample.image.url }}" alt="{{ sample.caption|default:package.name }}">
+            {% if sample.caption %}<figcaption style="font-size:13px;color:#666;margin-top:4px;">{{ sample.caption }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+    </div>
+
+    <details style="margin-top:15px">
+        <summary class="button secondary">Edit package and add samples</summary>
+        <form method="post" enctype="multipart/form-data" style="margin-top:14px">
+            {% csrf_token %}
+            <input type="hidden" name="package_id" value="{{ package.id }}">
+            {% for field in form %}
+                <label class="package-form-field">
+                    {{ field.label }}
+                    {% if field.name == 'name' %}
+                        <input class="form-input" name="name" value="{{ package.name }}" maxlength="150" required>
+                    {% elif field.name == 'color' %}
+                        <input class="form-input" name="color" value="{{ package.color }}" maxlength="60" required>
+                    {% elif field.name == 'description' %}
+                        <textarea class="form-input" name="description" rows="3">{{ package.description }}</textarea>
+                    {% elif field.name == 'gown_style' %}
+                        <textarea class="form-input" name="gown_style" rows="3">{{ package.gown_style }}</textarea>
+                    {% elif field.name == 'inclusions' %}
+                        <textarea class="form-input" name="inclusions" rows="4" required>{{ package.inclusions }}</textarea>
+                    {% elif field.name == 'specifications' %}
+                        <textarea class="form-input" name="specifications" rows="4">{{ package.specifications }}</textarea>
+                    {% elif field.name == 'price' %}
+                        <input class="form-input" type="number" min="0" step="0.01" name="price" value="{{ package.price }}" required>
+                    {% elif field.name == 'is_active' %}
+                        <input type="checkbox" name="is_active" {% if package.is_active %}checked{% endif %}> Available to clients
+                    {% endif %}
+                </label>
+            {% endfor %}
+            <label class="package-form-field">
+                Additional sample images
+                <input class="form-input" type="file" name="images" accept="image/*" multiple>
+            </label>
+            <button class="button" type="submit" style="margin-top:14px;">Save changes</button>
+        </form>
+    </details>
+
+    <form method="post" action="{% url 'wedding_package_delete' package.id %}" onsubmit="return confirm('Delete this package and its sample images?')" style="margin-top:12px">
+        {% csrf_token %}
+        <button class="button secondary" type="submit">Delete package</button>
+    </form>
+</section>
+{% empty %}
+<p>No packages yet. Click <strong>+ Add wedding package</strong> above to add one.</p>
+{% endfor %}
+
+<h2>Client reservations</h2>
+{% for reservation in reservations %}
+<section class="card" style="margin:12px 0">
+    <strong>{{ reservation.client.name }} · {{ reservation.package.name }} ({{ reservation.package.color }})</strong>
+    <p>Wedding date: {{ reservation.event_date|date:"M j, Y" }} · Status: {{ reservation.status }}</p>
+    {% if reservation.appointment %}
+        <p>Consultation: {{ reservation.appointment.date|date:"M j, Y" }} at {{ reservation.appointment.time|time:"g:i A" }} · {{ reservation.appointment.status }}</p>
+    {% endif %}
+    {% if reservation.notes %}
+        <p>Request: {{ reservation.notes }}</p>
+    {% endif %}
+</section>
+{% empty %}
+<p>No reservations yet.</p>
+{% endfor %}
+
 <p><a class="button secondary" href="{% url 'owner_client_messages' %}">Open client personal messages</a></p>
+
+<script>
+(() => {
+    const dialog = document.getElementById('addPackageDialog');
+    const openBtn = document.getElementById('openAddPackageBtn');
+    const closeBtn = document.getElementById('closeAddPackageBtn');
+    const cancelBtn = document.getElementById('cancelAddPackageBtn');
+
+    if (dialog && openBtn) {
+        openBtn.addEventListener('click', () => dialog.showModal());
+        if (closeBtn) closeBtn.addEventListener('click', () => dialog.close());
+        if (cancelBtn) cancelBtn.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+        {% if form.errors and not request.POST.package_id %}
+        dialog.showModal();
+        {% endif %}
+    }
+})();
+</script>
 {% endblock %}
