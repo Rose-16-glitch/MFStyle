@@ -380,8 +380,11 @@ def rental_request_view(request, product_id):
             messages.error(request, 'Choose a fitting date and time.')
         elif not event_date or use_condition not in ('First use', 'Already used'):
             messages.error(request, 'Choose whether you want a first-use or already-used garment and enter the date you need it.')
-        elif event_date < add_calendar_months(timezone.localdate(), 3 if use_condition == 'First use' else 1):
-            lead_time = 'at least 3 months' if use_condition == 'First use' else 'at least 1 month'
+        elif (
+            (use_condition == 'First use' and event_date < add_calendar_months(timezone.localdate(), 3))
+            or (use_condition == 'Already used' and event_date < timezone.localdate() + timedelta(days=7))
+        ):
+            lead_time = 'at least 3 months' if use_condition == 'First use' else 'at least 1 week'
             messages.error(request, f'{use_condition} rentals must be reserved {lead_time} before the event date. Please choose a later date.')
         elif not fulfillment_date or not fulfillment_time or fulfillment_date < timezone.localdate():
             messages.error(request, 'Choose a valid pickup or delivery date and time.')
