@@ -186,17 +186,6 @@ if SUPABASE_S3_KEY_ID and SUPABASE_S3_SECRET_KEY:
     AWS_DEFAULT_ACL = None
     AWS_QUERYSTRING_AUTH = False
 
-    if SUPABASE_S3_KEY_ID and SUPABASE_S3_SECRET_KEY:
-    AWS_ACCESS_KEY_ID = SUPABASE_S3_KEY_ID
-    AWS_SECRET_ACCESS_KEY = SUPABASE_S3_SECRET_KEY
-    AWS_STORAGE_BUCKET_NAME = 'media'
-    AWS_S3_ENDPOINT_URL = f'https://{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/s3'
-    AWS_S3_CUSTOM_DOMAIN = f'{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/object/public/media'
-    AWS_S3_REGION_NAME = os.environ.get('SUPABASE_S3_REGION', 'ap-northeast-1')
-    AWS_S3_SIGNATURE_VERSION = 's3v4'
-    AWS_S3_FILE_OVERWRITE = False
-    AWS_DEFAULT_ACL = None
-    AWS_QUERYSTRING_AUTH = False
 
     STORAGES = {
         'default': {
