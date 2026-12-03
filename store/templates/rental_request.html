@@ -2,10 +2,21 @@
 {% block title %}Reserve {{ product.title }} | MFStyle{% endblock %}
 {% block content %}
 <section class="card" style="max-width:760px">
-    <h1>Request a rental</h1><h2>{{ product.title }}</h2>
+    <h1>Request a rental</h1>
+    <h2>{{ product.title }}</h2>
     <p>Rental amount: <strong>PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</strong></p>
     <p class="muted">Choose a date and open fitting time. The boutique will confirm your fitting and schedule.</p>
-    <form method="post" id="rentalRequestForm" novalidate>{% csrf_token %}
+
+    {% if messages %}
+    <div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#fef3f2;border:1px solid #fecdca;color:#b42318;font-weight:600;">
+        {% for message in messages %}
+            <div>{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" action="" id="rentalRequestForm" novalidate>
+        {% csrf_token %}
         <label for="useCondition">Garment request</label>
         <select id="useCondition" name="use_condition" required>
             <option value="">Choose garment condition</option>
@@ -39,7 +50,7 @@
 
         {% include 'appointment_calendar.html' %}
 
-        <p id="rentalFormError" style="color:#b42318;font-weight:600;" role="alert">{% for message in messages %}{{ message }}{% endfor %}</p>
+        <p id="rentalFormError" style="color:#b42318;font-weight:600;margin:10px 0;" role="alert"></p>
         <button class="button" id="appointmentSubmit" type="submit" disabled>Send rental and fitting request</button>
     </form>
 </section>
@@ -114,7 +125,7 @@
         if (!useCondition.value) {
             event.preventDefault();
             errorBox.textContent = 'Please choose the garment condition (First use or Already used).';
-            useCondition.focus();
+            useCondition.scrollIntoView({behavior: 'smooth', block: 'center'});
             return;
         }
         if (!eventDate.value || (eventDate.min && eventDate.value < eventDate.min)) {
@@ -122,13 +133,13 @@
             errorBox.textContent = useCondition.value === 'First use'
                 ? 'First use rentals must be reserved at least 3 months before the event date.'
                 : 'Already used rentals must be reserved at least 1 week before the event date.';
-            eventDate.focus();
+            eventDate.scrollIntoView({behavior: 'smooth', block: 'center'});
             return;
         }
         if (!fulfillmentDate.value || !fulfillmentTime.value) {
             event.preventDefault();
             errorBox.textContent = 'Please choose your preferred pickup or delivery date and time.';
-            (!fulfillmentDate.value ? fulfillmentDate : fulfillmentTime).focus();
+            (!fulfillmentDate.value ? fulfillmentDate : fulfillmentTime).scrollIntoView({behavior: 'smooth', block: 'center'});
             return;
         }
         if (!selectedFittingDate || !selectedFittingTime) {
@@ -143,7 +154,6 @@
             return;
         }
 
-        submitBtn.disabled = true;
         submitBtn.textContent = 'Sending request...';
     });
 })();
