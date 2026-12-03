@@ -6,7 +6,7 @@
     <p>Rental amount: <strong>PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</strong></p>
     <p class="muted">Choose a date and open fitting time. The boutique will confirm your fitting and schedule.</p>
     <form method="post" id="rentalRequestForm">{% csrf_token %}
-        <label for="useCondition">Garment request</label><select id="useCondition" name="use_condition" required><option value="">Choose garment condition</option><option value="First use">First use - reserve at least 3 months before your event</option><option value="Already used">Already used - reserve at least 1 month before your event</option></select>
+        <label for="useCondition">Garment request</label><select id="useCondition" name="use_condition" required><option value="">Choose garment condition</option><option value="First use">First use - reserve at least 3 months before your event</option><option value="Already used">Already used - reserve at least 1 week before your event</option></select>
         <label for="eventDate">Date you need the garment</label><input id="eventDate" name="event_date" type="date" min="{% now 'Y-m-d' %}" required>
         <h3>How would you like to receive the rental?</h3>
         <label style="margin-right:18px"><input type="radio" name="fulfillment_method" value="Pickup" checked> Store pickup</label>
