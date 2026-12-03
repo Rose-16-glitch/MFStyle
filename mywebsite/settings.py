@@ -173,4 +173,57 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 SUPABASE_S3_KEY_ID = os.environ.get('SUPABASE_S3_KEY_ID')
 SUPABASE_S3_SECRET_KEY = os.environ.get('SUPABASE_S3_SECRET_KEY')
-SUPABASE_PROJECT_REF = os.environ.get('
+SUPABASE_PROJECT_REF = os.environ.get('SUPABASE_PROJECT_REF', 'guthvxavzyhxpyiaudhf')
+
+if SUPABASE_S3_KEY_ID and SUPABASE_S3_SECRET_KEY:
+    AWS_ACCESS_KEY_ID = SUPABASE_S3_KEY_ID
+    AWS_SECRET_ACCESS_KEY = SUPABASE_S3_SECRET_KEY
+    AWS_STORAGE_BUCKET_NAME = 'media'
+    AWS_S3_ENDPOINT_URL = f'https://{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/s3'
+    AWS_S3_REGION_NAME = os.environ.get('SUPABASE_S3_REGION', 'ap-northeast-1')
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+    AWS_S3_FILE_OVERWRITE = False
+    AWS_DEFAULT_ACL = None
+    AWS_QUERYSTRING_AUTH = False
+
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'custom_domain': f'{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/object/public/media',
+            },
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        },
+    }
+    MEDIA_URL = f'https://{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/object/public/media/'
+else:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        },
+    }
+    MEDIA_URL = '/media/'
+    MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# Email
+# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+
+MAILERS = {
+    'default': {
+        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+BOUTIQUE_DELIVERY_ORIGIN = 'Zone 2, San Isidro, Calabanga, Camarines Sur'
+BOUTIQUE_DELIVERY_LATITUDE = 13.70904
+BOUTIQUE_DELIVERY_LONGITUDE = 123.22003
+DELIVERY_FEE_PER_KM = 20
+
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/login/'
