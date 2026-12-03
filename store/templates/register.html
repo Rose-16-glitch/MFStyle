@@ -1,7 +1,161 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Register | MFStyle</title>
-<style>body{margin:0;background:#faf7f9;color:#25212a;font:15px 'Segoe UI',Arial,sans-serif}.wrap{max-width:560px;margin:40px auto;padding:28px;background:#fff;border:1px solid #eee8ed;border-radius:14px}.brand{color:#ff2a85;font-size:23px;font-weight:750;text-decoration:none}.form-input,input,textarea{display:block;width:100%;padding:11px;border:1px solid #ddd4dc;border-radius:8px;margin:6px 0 15px;font:inherit;box-sizing:border-box}label{font-weight:600}.button{background:#ff2a85;color:white;border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:650;cursor:pointer}.errorlist{color:#a11}.helptext{color:#706b73;font-size:13px}.field-error{color:#a11;font-size:13px}</style><link rel="stylesheet" href="{% static 'css/style.css' %}"></head>
-<body><section class="wrap"><a class="brand" href="{% url 'login' %}">MFStyle</a><h1>Create your client account</h1><p>Register to request fittings and rentals, track your garment schedule, and order ready-to-wear items with cash on delivery.</p>
-<form method="post">{% csrf_token %}
-{% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="helptext">{{ field.help_text|safe }}</div>{% endif %}{% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}{% endfor %}
-<button class="button" type="submit">Create account</button></form><p>Already registered? <a href="{% url 'login' %}">Log in</a></p></section></body></html>
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register | MFStyle</title>
+    <style>
+        body {
+            margin: 0;
+            background: #faf7f9;
+            color: #25212a;
+            font: 15px 'Segoe UI', Arial, sans-serif;
+        }
+        .wrap {
+            max-width: 560px;
+            margin: 40px auto;
+            padding: 28px;
+            background: #fff;
+            border: 1px solid #eee8ed;
+            border-radius: 14px;
+        }
+        .brand {
+            color: #ff2a85;
+            font-size: 23px;
+            font-weight: 750;
+            text-decoration: none;
+        }
+        .form-input, input, textarea {
+            display: block;
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ddd4dc;
+            border-radius: 8px;
+            margin: 6px 0 15px;
+            font: inherit;
+            box-sizing: border-box;
+        }
+        label {
+            font-weight: 600;
+        }
+        .password-wrapper {
+            position: relative;
+            margin: 6px 0 15px;
+        }
+        .password-wrapper input {
+            margin: 0;
+            padding-right: 42px;
+        }
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            padding: 4px;
+            cursor: pointer;
+            color: #666666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+        .toggle-password-btn:hover {
+            color: #ff2a85;
+            background: rgba(255, 42, 133, 0.08);
+        }
+        .button {
+            background: #ff2a85;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font: inherit;
+            font-weight: 650;
+            cursor: pointer;
+        }
+        .errorlist {
+            color: #a11;
+        }
+        .helptext {
+            color: #706b73;
+            font-size: 13px;
+            margin-top: -8px;
+            margin-bottom: 14px;
+        }
+        .field-error {
+            color: #a11;
+            font-size: 13px;
+            margin-top: -8px;
+            margin-bottom: 12px;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <section class="wrap">
+        <a class="brand" href="{% url 'login' %}">MFStyle</a>
+        <h1>Create your client account</h1>
+        <p>Register to request fittings and rentals, track your garment schedule, and order ready-to-wear items with cash on delivery.</p>
+        <form method="post" id="register-form">
+            {% csrf_token %}
+            {% for field in form %}
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                    <div class="helptext">{{ field.help_text|safe }}</div>
+                {% endif %}
+                {% for error in field.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            {% endfor %}
+            <button class="button" type="submit">Create account</button>
+        </form>
+        <p>Already registered? <a href="{% url 'login' %}">Log in</a></p>
+    </section>
+
+    <script>
+        (() => {
+            const passwordInputs = document.querySelectorAll('#register-form input[type="password"]');
+            passwordInputs.forEach((input) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'password-wrapper';
+                input.parentNode.insertBefore(wrapper, input);
+                wrapper.appendChild(input);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'toggle-password-btn';
+                btn.setAttribute('aria-label', 'Show password');
+                btn.setAttribute('title', 'Show password');
+                btn.innerHTML = `
+                    <svg class="eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <svg class="eye-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                `;
+                wrapper.appendChild(btn);
+
+                const eyeOpen = btn.querySelector('.eye-open');
+                const eyeClosed = btn.querySelector('.eye-closed');
+
+                btn.addEventListener('click', () => {
+                    const isHidden = input.type === 'password';
+                    input.type = isHidden ? 'text' : 'password';
+                    eyeOpen.style.display = isHidden ? 'none' : 'block';
+                    eyeClosed.style.display = isHidden ? 'block' : 'none';
+                    btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                    btn.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
