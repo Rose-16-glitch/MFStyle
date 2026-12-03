@@ -8,6 +8,7 @@
     <meta name="description" content="MFStyle Boutique located at Zone 2 San Isidro, Calabanga, Camarines Sur (in front of MRDA Academic Center Inc.). Offering gown & suit rentals, apparel sales, and boutique services.">
     <meta name="keywords" content="MFStyle, Boutique Calabanga, Gown Rental Calabanga, Suit Rental Camarines Sur, San Isidro Calabanga">
 
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <style>
         :root {
             --primary: #FF2A85;
@@ -103,11 +104,11 @@
         }
 
         .tab-panel {
-            display: none;
+            display: none !important;
         }
 
         .tab-panel.active {
-            display: block;
+            display: block !important;
         }
 
         /* Home & Login Tab */
@@ -192,23 +193,30 @@
 
         .password-wrapper .form-control {
             margin: 0;
-            padding-right: 42px;
+            padding-right: 44px;
         }
 
         .toggle-password-btn {
             position: absolute;
-            right: 10px;
+            right: 8px;
             top: 50%;
             transform: translateY(-50%);
+            z-index: 5;
             background: transparent;
             border: none;
-            padding: 4px;
+            width: 34px;
+            height: 34px;
+            padding: 0;
             cursor: pointer;
             color: #666666;
             display: flex;
             align-items: center;
             justify-content: center;
             border-radius: 6px;
+        }
+
+        .toggle-password-btn svg {
+            pointer-events: none;
         }
 
         .toggle-password-btn:hover {
@@ -370,23 +378,22 @@
             font-size: 13px;
         }
     </style>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
 
     <!-- Top Navigation Bar -->
     <header>
-        <div class="brand" onclick="switchTab('home', document.getElementById('btn-home'))">
+        <div class="brand" onclick="switchTab('home')">
             <img src="{% static 'image/logo.png' %}" height="40" alt="MFStyle Logo" onerror="this.style.display='none'">
             <span class="brand-badge">MFStyle</span>
         </div>
 
         <nav>
-            <button type="button" id="btn-home" class="nav-btn active" onclick="switchTab('home', this)">Home &amp; Login</button>
-            <button type="button" id="btn-about" class="nav-btn" onclick="switchTab('about', this)">About Us</button>
-            <button type="button" id="btn-services" class="nav-btn" onclick="switchTab('services', this)">Services</button>
-            <button type="button" id="btn-rules" class="nav-btn" onclick="switchTab('rules', this)">Rules &amp; Regulations</button>
-            <button type="button" id="btn-location" class="nav-btn" onclick="switchTab('location', this)">Location &amp; Contact</button>
+            <button type="button" id="btn-home" class="nav-btn active" onclick="switchTab('home')">Home &amp; Login</button>
+            <button type="button" id="btn-about" class="nav-btn" onclick="switchTab('about')">About Us</button>
+            <button type="button" id="btn-services" class="nav-btn" onclick="switchTab('services')">Services</button>
+            <button type="button" id="btn-rules" class="nav-btn" onclick="switchTab('rules')">Rules &amp; Regulations</button>
+            <button type="button" id="btn-location" class="nav-btn" onclick="switchTab('location')">Location &amp; Contact</button>
         </nav>
     </header>
 
@@ -431,7 +438,7 @@
                         <label style="font-size: 13px; font-weight: 600;">Password</label>
                         <div class="password-wrapper">
                             <input type="password" id="login-password" name="password" class="form-control" placeholder="Enter your password" required>
-                            <button type="button" id="toggle-login-password" class="toggle-password-btn" aria-label="Show password" title="Show password">
+                            <button type="button" id="toggle-login-password" class="toggle-password-btn" onclick="toggleLoginPassword()" aria-label="Show password" title="Show password">
                                 <svg id="eye-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                     <circle cx="12" cy="12" r="3"></circle>
@@ -532,3 +539,109 @@
                     </div>
 
                     <div class="card">
+                        <h3>Selling &amp; Purchase Policies</h3>
+                        <ul class="rules-list">
+                            <li><strong>Inspection Before Purchase:</strong> Customers are encouraged to inspect and fit items thoroughly inside the store before completing payment.</li>
+                            <li><strong>Exchange Policy:</strong> Regular-priced items may be exchanged for a different size/item within <strong>3 days</strong> of purchase, provided tags are intact and unworn.</li>
+                            <li><strong>No Cash Refunds:</strong> All completed sales are final; exchanges or store credits are offered only for valid sizing or factory defect issues.</li>
+                            <li><strong>Sale / Clearance Items:</strong> Discounted, clearance, and custom-altered items are sold "as-is" and are not eligible for return or exchange.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: LOCATION (MAP-STYLE VIEW) & CONTACT -->
+        <div id="tab-location" class="tab-panel">
+            <div class="section-container">
+                <div class="map-wrapper">
+                    <!-- Interactive Google Map -->
+                    <iframe
+                        title="MFStyle Location Map"
+                        width="100%"
+                        height="100%"
+                        style="border: 0;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        src="https://maps.google.com/maps?q=MRDA%20Academic%20Center%20Inc%20San%20Isidro%20Calabanga%20Camarines%20Sur&t=&z=17&ie=UTF8&iwloc=&output=embed"
+                        allowfullscreen>
+                    </iframe>
+
+                    <!-- Floating Google Maps Place Card -->
+                    <div class="map-overlay-card">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <span class="map-pin-badge">STORE PIN</span>
+                            <span style="font-size: 12px; color: #16a34a; font-weight: 600;">● Open Today</span>
+                        </div>
+
+                        <h3 style="margin: 0 0 6px 0; font-size: 20px; color: #111;">MFStyle Boutique</h3>
+                        <p style="margin: 0 0 12px 0; font-size: 13px; color: #555; line-height: 1.5;">
+                            Zone 2, San Isidro, Calabanga, Camarines Sur, 4405<br>
+                            <strong>Landmark:</strong> In front of MRDA Academic Center Inc.
+                        </p>
+
+                        <hr style="border: none; border-top: 1px solid #eee; margin: 12px 0;">
+
+                        <div style="font-size: 13px; color: #333; line-height: 1.8;">
+                            <div><strong>Email:</strong> <a href="mailto:fhielstyle@gmail.com" style="color: #FF2A85; text-decoration: none;">fhielstyle@gmail.com</a></div>
+                            <div><strong>Phone:</strong> <a href="tel:03543528662" style="color: #FF2A85; text-decoration: none;">03543528662</a></div>
+                            <div><strong>Hours:</strong> Mon–Sat (8:00 AM – 6:00 PM)</div>
+                        </div>
+
+                        <a
+                            href="https://www.google.com/maps/search/?api=1&query=MRDA+Academic+Center+Inc+San+Isidro+Calabanga+Camarines+Sur"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="map-btn">
+                            Open in Google Maps ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p style="margin: 0;">
+            &copy; 2026 MFStyle Boutique — Zone 2, San Isidro, Calabanga, Camarines Sur | fhielstyle@gmail.com | 03543528662
+        </p>
+    </footer>
+
+    <script>
+        function switchTab(tabName) {
+            const targetPanel = document.getElementById('tab-' + tabName);
+            if (!targetPanel) return;
+
+            document.querySelectorAll('.tab-panel').forEach(function(panel) {
+                panel.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn').forEach(function(btn) {
+                btn.classList.remove('active');
+            });
+
+            targetPanel.classList.add('active');
+            const targetBtn = document.getElementById('btn-' + tabName);
+            if (targetBtn) {
+                targetBtn.classList.add('active');
+            }
+        }
+
+        function toggleLoginPassword() {
+            const passwordInput = document.getElementById('login-password');
+            const toggleBtn = document.getElementById('toggle-login-password');
+            const eyeOpen = document.getElementById('eye-open-icon');
+            const eyeClosed = document.getElementById('eye-closed-icon');
+            if (!passwordInput || !toggleBtn) return;
+
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+            if (eyeOpen) eyeOpen.style.display = isHidden ? 'none' : 'block';
+            if (eyeClosed) eyeClosed.style.display = isHidden ? 'block' : 'none';
+            toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            toggleBtn.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+        }
+    </script>
+
+</body>
+</html>
