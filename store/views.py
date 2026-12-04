@@ -410,7 +410,7 @@ def rental_request_view(request, product_id):
                 ]
                 if time.strftime('%H:%M') not in available_times:
                     form_error = 'That fitting time is no longer available. Please choose another time.'
-             else:
+                else:
                     try:
                         with transaction.atomic():
                             appointment = Appointment.objects.create(
