@@ -402,7 +402,12 @@ def rental_request_view(request, product_id):
             elif not date or not time or date < today:
                 form_error = 'Please choose an available fitting date and time.'
             else:
-                available_times = [slot['value'] for slot in available_appointment_times(date) if slot['available']]
+             raw_slots = available_appointment_times(date)
+                available_times = [
+                    slot['value'] if isinstance(slot, dict) else slot.strftime('%H:%M')
+                    for slot in raw_slots
+                    if (not isinstance(slot, dict) or slot.get('available'))
+                ]
                 if time.strftime('%H:%M') not in available_times:
                     form_error = 'That fitting time is no longer available. Please choose another time.'
                 else:
