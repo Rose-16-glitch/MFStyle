@@ -135,6 +135,8 @@ document.addEventListener('DOMContentLoaded', () => {
     async function sendRentalRequest(e) {
         if (e) e.preventDefault();
         errorBox.textContent = '';
+        errorBox.style.whiteSpace = '';
+        errorBox.style.fontSize = '';
 
         const dateInput = form.querySelector('[data-selected-date]') || form.querySelector('input[name="date"]');
         const timeInput = form.querySelector('[data-selected-time]') || form.querySelector('input[name="time"]');
@@ -196,7 +198,10 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (response.status === 403) {
                 errorBox.textContent = 'Session expired (403). Please refresh the page and try again.';
             } else if (response.status >= 500) {
-                errorBox.textContent = 'Server error (500) while saving. Check Render logs for details.';
+                const rawError = doc.body?.textContent?.trim() || html;
+                errorBox.style.whiteSpace = 'pre-wrap';
+                errorBox.style.fontSize = '12px';
+                errorBox.textContent = rawError || 'Server error (500) while saving.';
             } else {
                 errorBox.textContent = 'Could not submit request. Please review all fields and try again.';
             }
