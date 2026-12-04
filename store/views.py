@@ -418,7 +418,6 @@ def rental_request_view(request, product_id):
                                 service='Fitting',
                                 date=date,
                                 time=time,
-                                notes=f'Fitting for rental: {product.title} ({use_condition}, needed {event_date})',
                                 status='Pending',
                             )
                             Rental.objects.create(
