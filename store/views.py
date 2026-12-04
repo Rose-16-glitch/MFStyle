@@ -402,7 +402,7 @@ def rental_request_view(request, product_id):
             elif not date or not time or date < today:
                 form_error = 'Please choose an available fitting date and time.'
             else:
-             raw_slots = available_appointment_times(date)
+                raw_slots = available_appointment_times(date)
                 available_times = [
                     slot['value'] if isinstance(slot, dict) else slot.strftime('%H:%M')
                     for slot in raw_slots
@@ -410,7 +410,7 @@ def rental_request_view(request, product_id):
                 ]
                 if time.strftime('%H:%M') not in available_times:
                     form_error = 'That fitting time is no longer available. Please choose another time.'
-                else:
+             else:
                     try:
                         with transaction.atomic():
                             appointment = Appointment.objects.create(
