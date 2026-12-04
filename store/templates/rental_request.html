@@ -40,7 +40,7 @@
         </div>
 
         <div id="rentalDeliveryFields" hidden style="margin:14px 0;padding:14px;background:#f8f6f7;border-radius:10px">
-            <p class="muted">Estimated shipping is PHP {{ delivery_rate }} per km from the boutique to your current location. The boutique can confirm or adjust the final fee. You can change pickup or delivery later from your account.</p>
+            <p class="muted">Estimated shipping is PHP {{ delivery_rate|default:"0" }} per km from the boutique to your current location. The boutique can confirm or adjust the final fee. You can change pickup or delivery later from your account.</p>
             <label for="deliveryAddress">Delivery address</label>
             <textarea id="deliveryAddress" name="delivery_address" rows="3" style="display:block;width:100%;margin:6px 0 10px">{{ delivery_address }}</textarea>
             <p id="deliveryEstimate" aria-live="polite">Choose Delivery to calculate the shipping estimate.</p>
@@ -50,13 +50,13 @@
 
         {% include 'appointment_calendar.html' %}
 
-        <p id="rentalFormError" style="color:#b42318;font-weight:600;margin:10px 0;" role="alert"></p>
-        <button class="button" id="appointmentSubmit" type="submit" disabled>Send rental and fitting request</button>
+        <p id="rentalFormError" style="color:#b42318;font-weight:600;margin:10px 0;" role="alert">{{ form_error|default:'' }}</p>
+        <button class="button" id="appointmentSubmit" type="button" style="cursor:pointer;">Send rental and fitting request</button>
     </form>
 </section>
 
 <script>
-(() => {
+document.addEventListener('DOMContentLoaded', () => {
     const fields = document.getElementById('rentalDeliveryFields');
     const choices = document.querySelectorAll('input[name="fulfillment_method"]');
     const form = document.getElementById('rentalRequestForm');
@@ -70,8 +70,12 @@
     const fulfillmentTime = document.getElementById('fulfillmentTime');
     const errorBox = document.getElementById('rentalFormError');
     const submitBtn = document.getElementById('appointmentSubmit');
-    const rate = Number('{{ delivery_rate }}');
-    const origin = {lat: Number('{{ origin_latitude }}'), lon: Number('{{ origin_longitude }}')};
+
+    const rate = parseFloat('{{ delivery_rate|default:"0" }}') || 0;
+    const origin = {
+        lat: parseFloat('{{ origin_latitude|default:"0" }}') || 0,
+        lon: parseFloat('{{ origin_longitude|default:"0" }}') || 0
+    };
 
     const formatIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -96,7 +100,10 @@
     updateMinEventDate();
 
     function estimateShipping() {
-        if (!navigator.geolocation) { estimate.textContent = 'Location is unavailable in this browser.'; return; }
+        if (!navigator.geolocation) {
+            estimate.textContent = 'Location is unavailable in this browser.';
+            return;
+        }
         estimate.textContent = 'Getting your location...';
         navigator.geolocation.getCurrentPosition(({coords}) => {
             const rad = value => value * Math.PI / 180;
@@ -117,19 +124,29 @@
         if (choice.value === 'Delivery' && choice.checked) estimateShipping();
     }));
 
-    form.addEventListener('submit', event => {
+    // Siguraduhing laging clickable ang button kahit baguhin ng calendar script ang disabled state
+    const observer = new MutationObserver(() => {
+        if (submitBtn.dataset.submitting !== '1') {
+            submitBtn.disabled = false;
+        }
+    });
+    observer.observe(submitBtn, {attributes: true, attributeFilter: ['disabled']});
+
+    async function sendRentalRequest(e) {
+        if (e) e.preventDefault();
         errorBox.textContent = '';
-        const selectedFittingDate = form.querySelector('[data-selected-date]')?.value;
-        const selectedFittingTime = form.querySelector('[data-selected-time]')?.value;
+
+        const dateInput = form.querySelector('[data-selected-date]') || form.querySelector('input[name="date"]');
+        const timeInput = form.querySelector('[data-selected-time]') || form.querySelector('input[name="time"]');
+        const selectedFittingDate = dateInput ? dateInput.value : '';
+        const selectedFittingTime = timeInput ? timeInput.value : '';
 
         if (!useCondition.value) {
-            event.preventDefault();
             errorBox.textContent = 'Please choose the garment condition (First use or Already used).';
             useCondition.scrollIntoView({behavior: 'smooth', block: 'center'});
             return;
         }
         if (!eventDate.value || (eventDate.min && eventDate.value < eventDate.min)) {
-            event.preventDefault();
             errorBox.textContent = useCondition.value === 'First use'
                 ? 'First use rentals must be reserved at least 3 months before the event date.'
                 : 'Already used rentals must be reserved at least 1 week before the event date.';
@@ -137,28 +154,63 @@
             return;
         }
         if (!fulfillmentDate.value || !fulfillmentTime.value) {
-            event.preventDefault();
             errorBox.textContent = 'Please choose your preferred pickup or delivery date and time.';
             (!fulfillmentDate.value ? fulfillmentDate : fulfillmentTime).scrollIntoView({behavior: 'smooth', block: 'center'});
             return;
         }
         if (!selectedFittingDate || !selectedFittingTime) {
-            event.preventDefault();
             errorBox.textContent = 'Please select an available fitting date and time from the calendar.';
-            return;
-        }
-        if (document.querySelector('input[name="fulfillment_method"]:checked').value === 'Delivery'
-            && (!document.getElementById('deliveryAddress').value.trim() || !latitude.value || !longitude.value)) {
-            event.preventDefault();
-            errorBox.textContent = 'Enter the delivery address and allow location access to calculate shipping.';
+            errorBox.scrollIntoView({behavior: 'smooth', block: 'center'});
             return;
         }
 
-        event.preventDefault();
+        const method = document.querySelector('input[name="fulfillment_method"]:checked')?.value || 'Pickup';
+        if (method === 'Delivery' && (!document.getElementById('deliveryAddress').value.trim() || !latitude.value || !longitude.value)) {
+            errorBox.textContent = 'Enter the delivery address and allow location access to calculate shipping.';
+            errorBox.scrollIntoView({behavior: 'smooth', block: 'center'});
+            return;
+        }
+
+        submitBtn.dataset.submitting = '1';
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending request...';
-        HTMLFormElement.prototype.submit.call(form);
-    });
-})();
+
+        try {
+            const response = await fetch(form.action || window.location.href, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin'
+            });
+
+            if (response.redirected) {
+                window.location.href = response.url;
+                return;
+            }
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const serverErr = doc.getElementById('rentalFormError')?.textContent?.trim();
+
+            if (serverErr) {
+                errorBox.textContent = serverErr;
+            } else if (response.status === 403) {
+                errorBox.textContent = 'Session expired (403). Please refresh the page and try again.';
+            } else if (response.status >= 500) {
+                errorBox.textContent = 'Server error (500) while saving. Check Render logs for details.';
+            } else {
+                errorBox.textContent = 'Could not submit request. Please review all fields and try again.';
+            }
+        } catch (err) {
+            errorBox.textContent = `Connection error: ${err.message}`;
+        } finally {
+            submitBtn.dataset.submitting = '0';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Send rental and fitting request';
+        }
+    }
+
+    submitBtn.addEventListener('click', sendRentalRequest);
+    form.addEventListener('submit', sendRentalRequest);
+});
 </script>
 {% endblock %}
