@@ -31,6 +31,12 @@ class Product(models.Model):
         ('Wedding', 'Wedding'),
         ('Prom', 'Prom'),
         ('Bridesmaid', 'Bridesmaid'),
+        ('Tuxedo', 'Tuxedo'),
+        ('Barong', 'Barong'),
+        ('Coat', 'Coat'),
+        ('Pants', 'Pants'),
+        ('Vest', 'Vest'),
+        ('Longsleeves', 'Longsleeves'),
     ]
     title = models.CharField(max_length=100)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='Gowns')
