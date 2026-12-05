@@ -9,7 +9,60 @@
     .staff-dialog-image{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain;border-radius:10px}
     .add-item-dialog{width:min(700px,94vw);max-height:90vh;padding:24px;border:0;border-radius:14px;box-shadow:0 18px 70px #0005;overflow:auto}
     .add-item-dialog::backdrop{background:#17121bcc}
-    @media(max-width:680px){.staff-dialog-layout{grid-template-columns:1fr}.staff-dialog-image{max-height:60vh}}
+
+    .owner-catalog-grid{
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        gap:12px;
+        align-items:stretch;
+    }
+    .owner-catalog-card{
+        background:white;
+        border-radius:12px;
+        padding:10px;
+        border:1px solid #E0E0E0;
+        display:flex;
+        flex-direction:column;
+        justify-content:space-between;
+    }
+    .owner-catalog-card img{
+        display:block;
+        width:100%;
+        aspect-ratio:3/4;
+        object-fit:cover;
+        border-radius:8px;
+    }
+    .owner-catalog-card .item-category{color:#666;margin:8px 0 2px;font-size:11px;}
+    .owner-catalog-card .item-title{margin:0 0 4px;font-size:13px;line-height:1.25;word-break:break-word;}
+    .owner-catalog-card .item-meta{margin:0 0 4px;font-size:11px;color:#666;line-height:1.3;}
+    .owner-catalog-card .item-sale{color:#FF2A85;font-weight:bold;margin:2px 0 0;font-size:11px;}
+    .owner-catalog-card .item-rental{color:#666;margin:2px 0 0;font-size:11px;}
+    .owner-catalog-card .item-status{margin:4px 0 0;font-size:11px;font-weight:600;}
+    .owner-catalog-card .item-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+    .owner-catalog-card .item-badge{display:inline-block;padding:2px 6px;border-radius:20px;font-size:10px;}
+    .owner-catalog-card .item-actions{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+    .owner-catalog-card .item-actions form{margin:0;width:100%;}
+    .owner-catalog-card .item-btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:4px;
+        width:100%;
+        box-sizing:border-box;
+        padding:6px 8px;
+        font-size:11px;
+        border-radius:7px;
+        cursor:pointer;
+        text-decoration:none;
+        text-align:center;
+    }
+
+    @media(max-width:680px){
+        .staff-dialog-layout{grid-template-columns:1fr}
+        .staff-dialog-image{max-height:60vh}
+        .owner-catalog-grid{gap:8px;}
+        .owner-catalog-card{padding:8px;}
+    }
 </style>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
     <h2>{% if show_archived %}Catalog Archive{% else %}Catalog{% endif %}</h2>
@@ -78,25 +131,29 @@
 })();
 </script>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;align-items:start;">
+<div class="owner-catalog-grid">
     {% for product in products %}
-        <article style="background:white;border-radius:12px;padding:15px;border:1px solid #E0E0E0;">
-            {% if product.image %}<button type="button" class="staff-image-open" data-staff-item-preview data-image="{{ product.image.url }}" data-title="{{ product.title }}" data-category="{{ product.category }}" data-usage="{{ product.usage_category }}" data-sale="{% if product.available_for_sale %}PHP {{ product.price }}{% else %}Not for sale{% endif %}" data-rental="{% if product.available_for_rent %}PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}{% else %}Not for rent{% endif %}" data-edit="{% url 'product_edit' product.id %}" aria-label="View full details for {{ product.title }}"><img src="{{ product.image.url }}" alt="{{ product.title }}" style="display:block;width:100%;height:auto;border-radius:8px;"></button>{% endif %}
-            <p style="color:#666;margin:10px 0 4px;">{{ product.category }}</p>
-            <h3 style="margin:0 0 8px;">{{ product.title }}</h3>
-            <p style="margin:0 0 8px;font-size:13px;color:#666;">{{ product.usage_category }}</p>
-            {% if product.available_for_sale %}<p style="color:#FF2A85;font-weight:bold;margin:0;">Sale: PHP {{ product.price }}</p>{% endif %}
-            {% if product.available_for_rent %}<p style="color:#666;margin:6px 0 0;">Rental: PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</p>{% endif %}
-            {% if product.available_for_rent %}<p style="margin:6px 0 0;color:{% if product.is_available_for_rent %}#137333{% else %}#b42318{% endif %};font-size:13px;font-weight:600">{% if product.is_available_for_rent %}Available for rent{% else %}Rented{% if product.available_again_date %} until {{ product.available_again_date|date:"M j, Y" }}{% endif %}{% endif %}</p>{% endif %}
-            {% if product.available_for_rent %}<span style="display:inline-block;margin-top:10px;padding:4px 8px;background:#fbe3ef;border-radius:20px;font-size:12px;">For rent</span>{% endif %}
-            {% if product.available_for_sale %}<span style="display:inline-block;margin-top:10px;padding:4px 8px;background:#eaf2ff;border-radius:20px;font-size:12px;">For sale</span>{% endif %}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+        <article class="owner-catalog-card">
+            <div>
+                {% if product.image %}<button type="button" class="staff-image-open" data-staff-item-preview data-image="{{ product.image.url }}" data-title="{{ product.title }}" data-category="{{ product.category }}" data-usage="{{ product.usage_category }}" data-sale="{% if product.available_for_sale %}PHP {{ product.price }}{% else %}Not for sale{% endif %}" data-rental="{% if product.available_for_rent %}PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}{% else %}Not for rent{% endif %}" data-edit="{% url 'product_edit' product.id %}" aria-label="View full details for {{ product.title }}"><img src="{{ product.image.url }}" alt="{{ product.title }}"></button>{% endif %}
+                <p class="item-category">{{ product.category }}</p>
+                <h3 class="item-title">{{ product.title }}</h3>
+                <p class="item-meta">{{ product.usage_category }}</p>
+                {% if product.available_for_sale %}<p class="item-sale">Sale: PHP {{ product.price }}</p>{% endif %}
+                {% if product.available_for_rent %}<p class="item-rental">Rental: PHP {% if product.rental_price %}{{ product.rental_price }}{% else %}{{ product.price }}{% endif %}</p>{% endif %}
+                {% if product.available_for_rent %}<p class="item-status" style="color:{% if product.is_available_for_rent %}#137333{% else %}#b42318{% endif %};">{% if product.is_available_for_rent %}Available for rent{% else %}Rented{% if product.available_again_date %} until {{ product.available_again_date|date:"M j, Y" }}{% endif %}{% endif %}</p>{% endif %}
+                <div class="item-badges">
+                    {% if product.available_for_rent %}<span class="item-badge" style="background:#fbe3ef;">For rent</span>{% endif %}
+                    {% if product.available_for_sale %}<span class="item-badge" style="background:#eaf2ff;">For sale</span>{% endif %}
+                </div>
+            </div>
+            <div class="item-actions">
                 {% if show_archived %}
-                    <form method="post" action="{% url 'restore_catalog_item' product.id %}">{% csrf_token %}<button type="submit" style="padding:8px 12px;border:0;background:#276749;color:white;border-radius:7px;cursor:pointer;">Restore to catalog</button></form>
-                    <form method="post" action="{% url 'permanently_delete_catalog_item' product.id %}" onsubmit="return confirm('Permanently delete {{ product.title|escapejs }}? This will also delete its related rental transactions.');">{% csrf_token %}<button type="submit" aria-label="Permanently delete {{ product.title }}" title="Delete permanently" style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #b42318;background:white;color:#b42318;border-radius:7px;cursor:pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>Delete permanently</button></form>
+                    <form method="post" action="{% url 'restore_catalog_item' product.id %}">{% csrf_token %}<button type="submit" class="item-btn" style="border:0;background:#276749;color:white;">Restore</button></form>
+                    <form method="post" action="{% url 'permanently_delete_catalog_item' product.id %}" onsubmit="return confirm('Permanently delete {{ product.title|escapejs }}? This will also delete its related rental transactions.');">{% csrf_token %}<button type="submit" aria-label="Permanently delete {{ product.title }}" title="Delete permanently" class="item-btn" style="border:1px solid #b42318;background:white;color:#b42318;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>Delete</button></form>
                 {% else %}
-                    <a href="{% url 'product_edit' product.id %}" style="display:inline-block;padding:8px 12px;border:1px solid #FF2A85;color:#D51F70;border-radius:7px;text-decoration:none;">Edit item</a>
-                    <form method="post" action="{% url 'remove_catalog_item' product.id %}" onsubmit="return confirm('Remove {{ product.title|escapejs }} from the catalog? Its rental and order history will be kept.');">{% csrf_token %}<button type="submit" aria-label="Move {{ product.title }} to trash" title="Move to trash" style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #b42318;background:white;color:#b42318;border-radius:7px;cursor:pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>Move to trash</button></form>
+                    <a href="{% url 'product_edit' product.id %}" class="item-btn" style="border:1px solid #FF2A85;color:#D51F70;">Edit item</a>
+                    <form method="post" action="{% url 'remove_catalog_item' product.id %}" onsubmit="return confirm('Remove {{ product.title|escapejs }} from the catalog? Its rental and order history will be kept.');">{% csrf_token %}<button type="submit" aria-label="Move {{ product.title }} to trash" title="Move to trash" class="item-btn" style="border:1px solid #b42318;background:white;color:#b42318;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>Trash</button></form>
                 {% endif %}
             </div>
         </article>
